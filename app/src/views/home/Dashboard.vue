@@ -13,11 +13,11 @@ const authStore = useAuthStore()
 const userId = authStore.identity?.id
 let dashboardData: any = null
 await http.get(`/users/${userId}/dashboard`).then((response) => {
-  if (response.data === 1) {
+  if (response.data === 104) {
     dashboardData = RootDashboard
-  } else if (response.data === 7) {
+  } else if (response.data === 101) {
     dashboardData = PMCDashboard
-  } else if (response.data === 10) {
+  } else if (response.data === 100) {
     dashboardData = PurchaseDashboard
   } else if (response.data === 9) {
     dashboardData = 'GMODashboard'

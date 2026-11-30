@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * Purchase placement tasks (route /purchase/placements), in two sections:
- * production orders (purchase plans; POs numbered P...) and sample orders
- * (purchase applications; POs numbered YP...). A task is made when the old ERP
- * shows a plan or application without a purchase order; its POs must be
+ * Purchase placement tasks (route /purchase/placements) for production orders
+ * only (purchase plans; POs numbered P...). Sample orders are left out since
+ * 2026-11-30. A task is made when the old ERP
+ * shows a plan without a purchase order; its POs must be
  * placed within 2 days of the document date. Tasks are not assigned here: the
  * purchaser of each PO comes from the old ERP. Everyone who can read purchase
  * orders sees every task. A task closes by itself at
@@ -22,7 +22,6 @@ import {
   shortDateTime,
   sourceLabel,
   validPoNo,
-  PLACEMENT_SECTIONS,
   type PlacementSection,
   type PlacementTask,
 } from '@/features/placement-task/model'
@@ -32,12 +31,8 @@ const PAGE_SIZE = 20
 const auth = useAuthStore()
 const canUpdate = computed(() => auth.can('menu.purchaseOrder.update'))
 
-const section = ref<PlacementSection>('PRODUCTION')
-const openCounts = ref<Record<PlacementSection, number>>({ PRODUCTION: 0, SAMPLE: 0 })
-const sectionLabels: Record<PlacementSection, string | undefined> = {
-  PRODUCTION: lan.placementSectionProduction,
-  SAMPLE: lan.placementSectionSample,
-}
+/** The page lists production orders only (decided 2026-11-30). */
+const section: PlacementSection = 'PRODUCTION'
 const openOnly = ref(true)
 const rows = ref<PlacementTask[]>([])
 const page = ref(1)
@@ -67,22 +62,14 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const result = await placementApi.list(section.value, openOnly.value, page.value - 1, PAGE_SIZE)
+    const result = await placementApi.list(section, openOnly.value, page.value - 1, PAGE_SIZE)
     rows.value = result.content
     totalPages.value = result.totalPages
-    if (result.openCounts) openCounts.value = result.openCounts
   } catch (e) {
     error.value = fmt(lan.placementLoadFailed, message(e))
   } finally {
     loading.value = false
   }
-}
-
-function switchSection(next: PlacementSection) {
-  if (section.value === next) return
-  section.value = next
-  page.value = 1
-  void load()
 }
 
 function switchView(next: boolean) {
@@ -143,28 +130,6 @@ onMounted(() => {
     <v-alert v-if="notice" type="success" variant="tonal" class="mb-2" closable data-test="notice">
       {{ notice }}
     </v-alert>
-
-    <v-tabs :model-value="section" color="primary" class="mb-2">
-      <v-tab
-        v-for="s in PLACEMENT_SECTIONS"
-        :key="s"
-        :value="s"
-        :data-test="`section-${s}`"
-        @click="switchSection(s)"
-      >
-        {{ sectionLabels[s] }}
-        <v-chip
-          v-if="openCounts[s] > 0"
-          size="x-small"
-          class="ml-2"
-          color="primary"
-          variant="tonal"
-          :data-test="`count-${s}`"
-        >
-          {{ openCounts[s] }}
-        </v-chip>
-      </v-tab>
-    </v-tabs>
 
     <v-btn-toggle
       :model-value="openOnly"
@@ -235,7 +200,7 @@ onMounted(() => {
             {{
               fmt(
                 openOnly ? lan.placementEmptyOpen : lan.placementEmptyAll,
-                sectionLabels[section] ?? '',
+                lan.placementSectionProduction ?? '',
               )
             }}
           </td>

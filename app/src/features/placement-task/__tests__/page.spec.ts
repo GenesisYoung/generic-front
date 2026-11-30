@@ -79,7 +79,10 @@ function task(id: number, extra: Partial<PlacementTask> = {}): PlacementTask {
   }
 }
 
-function pageOf(content: PlacementTask[], openCounts = { PRODUCTION: 0, SAMPLE: 0 }) {
+function pageOf(
+  content: PlacementTask[],
+  openCounts: Partial<Record<'PRODUCTION' | 'SAMPLE', number>> = { PRODUCTION: 0 },
+) {
   return { content, totalElements: content.length, totalPages: 1, page: 0, openCounts }
 }
 
@@ -173,31 +176,13 @@ describe('PlacementTasks page', () => {
     expect(api.list).toHaveBeenCalledTimes(2)
   })
 
-  it('keeps sample orders in their own section', async () => {
-    api.list.mockResolvedValueOnce(pageOf([task(1)], { PRODUCTION: 1, SAMPLE: 2 }))
-    api.list.mockResolvedValueOnce(
-      pageOf(
-        [
-          task(2, {
-            orderNo: 'R261113001',
-            orderType: 'SAMPLE',
-            source: 'PURCHASE_APPLICATION',
-            sourceNote: '26256样品单',
-          }),
-        ],
-        { PRODUCTION: 1, SAMPLE: 2 },
-      ),
-    )
+  it('lists production orders only, with no sample-order section', async () => {
+    api.list.mockResolvedValueOnce(pageOf([task(1)], { PRODUCTION: 1 }))
     const page = mount(Page, { global: { stubs } })
     await flushPromises()
-    expect(page.find('[data-test="count-SAMPLE"]').text()).toBe('2')
-
-    await page.find('[data-test="section-SAMPLE"]').trigger('click')
-    await flushPromises()
-    expect(api.list).toHaveBeenLastCalledWith('SAMPLE', true, 0, 20)
-    expect(page.find('[data-test="row"]').text()).toContain('R261113001')
-    expect(page.find('[data-test="note"]').text()).toBe('26256样品单')
-    expect(page.find('[data-test="row"]').text()).not.toContain('P-1')
+    expect(api.list).toHaveBeenLastCalledWith('PRODUCTION', true, 0, 20)
+    expect(page.find('[data-test="section-SAMPLE"]').exists()).toBe(false)
+    expect(page.findAll('[data-test="row"]')).toHaveLength(1)
   })
 
   it('shows nothing to do when the user may not update', async () => {
