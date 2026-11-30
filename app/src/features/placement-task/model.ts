@@ -40,9 +40,6 @@ export interface PlacementTask {
   /** Whole hours until the deadline; negative when overdue. */
   hoursLeft: number
   status: PlacementStatus
-  assigneeId: number | null
-  assigneeName: string | null
-  assignedAt: string | null
   doneAt: string | null
   /**
    * LINKED_PO: closed by a PO the old ERP links to the order; MANUAL: PO number

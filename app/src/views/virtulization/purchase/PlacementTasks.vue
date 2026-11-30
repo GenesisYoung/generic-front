@@ -25,7 +25,6 @@ import {
   validPoNo,
   type PlacementSection,
   type PlacementTask,
-  type Purchaser,
 } from '@/features/placement-task/model'
 
 const PAGE_SIZE = 20
@@ -39,15 +38,13 @@ const openOnly = ref(true)
 const rows = ref<PlacementTask[]>([])
 const page = ref(1)
 const totalPages = ref(0)
-const canAssign = ref(false)
 const loading = ref(false)
 const error = ref('')
 const notice = ref('')
 
-const purchasers = ref<Purchaser[]>([])
 const selected = ref<PlacementTask | null>(null)
-const dialog = ref<'assign' | 'complete' | null>(null)
-const form = reactive({ assigneeId: null as number | null, poNo: '' })
+const dialog = ref<'complete' | null>(null)
+const form = reactive({ poNo: '' })
 const dialogError = ref('')
 const saving = ref(false)
 
@@ -83,20 +80,6 @@ function switchView(next: boolean) {
   void load()
 }
 
-async function openAssign(t: PlacementTask) {
-  selected.value = t
-  form.assigneeId = t.assigneeId
-  dialogError.value = ''
-  dialog.value = 'assign'
-  if (purchasers.value.length === 0) {
-    try {
-      purchasers.value = await placementApi.purchasers()
-    } catch (e) {
-      dialogError.value = message(e)
-    }
-  }
-}
-
 function openComplete(t: PlacementTask) {
   selected.value = t
   form.poNo = ''
@@ -108,23 +91,14 @@ async function save() {
   const t = selected.value
   if (!t) return
   dialogError.value = ''
-  if (dialog.value === 'assign' && form.assigneeId == null) {
-    dialogError.value = lan.placementChoosePurchaser ?? ''
-    return
-  }
-  if (dialog.value === 'complete' && !validPoNo(form.poNo)) {
+  if (!validPoNo(form.poNo)) {
     dialogError.value = lan.placementPoNoInvalid ?? ''
     return
   }
   saving.value = true
   try {
-    if (dialog.value === 'assign' && form.assigneeId != null) {
-      const saved = await placementApi.assign(t.id, form.assigneeId)
-      notice.value = fmt(lan.placementAssigned, saved.assigneeName ?? '')
-    } else {
-      await placementApi.complete(t.id, form.poNo.trim())
-      notice.value = lan.placementCompleted ?? ''
-    }
+    await placementApi.complete(t.id, form.poNo.trim())
+    notice.value = lan.placementCompleted ?? ''
     dialog.value = null
     await load()
   } catch (e) {
@@ -182,7 +156,6 @@ onMounted(() => {
           <th>{{ lan.placementColSource }}</th>
           <th>{{ lan.placementColStartedAt }}</th>
           <th>{{ lan.placementColDeadline }}</th>
-          <th>{{ lan.placementColAssignee }}</th>
           <th class="text-end" :title="lan.placementLinesHint">{{ lan.placementColLines }}</th>
           <th>{{ lan.placementColPos }}</th>
           <th></th>
@@ -205,7 +178,6 @@ onMounted(() => {
               {{ deadlineLabel(t) }}
             </v-chip>
           </td>
-          <td data-test="assignee">{{ t.assigneeName || lan.placementUnassigned }}</td>
           <td class="text-end" data-test="lines">{{ lineCoverage(t) }}</td>
           <td data-test="pos">
             <div v-if="t.status === 'DONE'" class="text-success">{{ doneLabel(t) }}</div>
@@ -213,16 +185,6 @@ onMounted(() => {
           </td>
           <td class="text-end text-no-wrap">
             <template v-if="t.status === 'OPEN' && canUpdate">
-              <v-btn
-                v-if="canAssign"
-                size="small"
-                variant="tonal"
-                class="mr-1"
-                data-test="assign"
-                @click="openAssign(t)"
-              >
-                {{ t.assigneeId ? lan.placementReassign : lan.placementAssign }}
-              </v-btn>
               <v-btn
                 size="small"
                 color="primary"
@@ -236,7 +198,7 @@ onMounted(() => {
           </td>
         </tr>
         <tr v-if="!loading && rows.length === 0">
-          <td colspan="9" class="text-center text-medium-emphasis py-6" data-test="empty">
+          <td colspan="8" class="text-center text-medium-emphasis py-6" data-test="empty">
             {{
               fmt(
                 openOnly ? lan.placementEmptyOpen : lan.placementEmptyAll,
@@ -260,34 +222,16 @@ onMounted(() => {
     <v-dialog v-model="showDialog" max-width="480">
       <v-card v-if="selected">
         <v-card-title class="text-wrap">
-          {{
-            fmt(
-              dialog === 'assign' ? lan.placementAssignTitle : lan.placementCompleteTitle,
-              selected.orderNo,
-            )
-          }}
+          {{ fmt(lan.placementCompleteTitle, selected.orderNo) }}
         </v-card-title>
         <v-card-text>
-          <template v-if="dialog === 'assign'">
-            <v-select
-              v-model="form.assigneeId"
-              :items="purchasers"
-              item-title="name"
-              item-value="id"
-              :label="lan.placementChoosePurchaser"
-              :no-data-text="lan.placementNoPurchasers"
-              data-test="purchaser"
-            />
-          </template>
-          <template v-else>
-            <p class="text-body-2 mb-3">{{ lan.placementCompleteHint }}</p>
-            <v-text-field
-              v-model="form.poNo"
-              :label="lan.placementPoNo"
-              :counter="50"
-              data-test="po-no"
-            />
-          </template>
+          <p class="text-body-2 mb-3">{{ lan.placementCompleteHint }}</p>
+          <v-text-field
+            v-model="form.poNo"
+            :label="lan.placementPoNo"
+            :counter="50"
+            data-test="po-no"
+          />
           <v-alert v-if="dialogError" type="error" variant="tonal" data-test="dialog-error">
             {{ dialogError }}
           </v-alert>

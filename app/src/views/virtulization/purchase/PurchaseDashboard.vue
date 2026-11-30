@@ -2,14 +2,15 @@
 /**
  * Purchasing dashboard (route /purchase/dashboard). A purchasing manager sees
  * everyone's numbers and a table per purchaser; a purchaser sees their own
- * placement tasks, follow-ups and exceptions. Every tile opens its page.
+ * follow-ups and exceptions. Placement tasks are not assigned to purchasers
+ * (the old ERP sets each PO's purchaser), so their tiles count the whole
+ * department. Every tile opens its page.
  */
 import { onMounted, ref } from 'vue'
 import { fmt, lan } from '@/lang'
 import { dashboardApi } from '@/features/dashboard/api'
 import DashboardTiles from '@/features/dashboard/DashboardTiles.vue'
 import {
-  daysLeftLabel,
   purchasingTiles,
   shortDateTime,
   type PurchasingDashboard,
@@ -67,12 +68,10 @@ onMounted(() => {
         <v-table density="compact">
           <thead>
             <tr>
-              <th>{{ lan.placementColAssignee }}</th>
+              <th>{{ lan.dash_colPurchaser }}</th>
               <th class="text-end">{{ lan.dash_activeOrders }}</th>
               <th class="text-end">{{ lan.dash_followUpsDueToday }}</th>
               <th class="text-end">{{ lan.dash_followUpsMissed }}</th>
-              <th class="text-end">{{ lan.dash_placementOpen }}</th>
-              <th class="text-end">{{ lan.dash_placementOverdue }}</th>
               <th class="text-end">{{ lan.dash_exceptionsOpen }}</th>
             </tr>
           </thead>
@@ -84,61 +83,14 @@ onMounted(() => {
               <td class="text-end" :class="{ 'text-error': r.missedLast7Days > 0 }">
                 {{ r.missedLast7Days }}
               </td>
-              <td class="text-end">{{ r.openPlacements }}</td>
-              <td class="text-end" :class="{ 'text-error': r.overduePlacements > 0 }">
-                {{ r.overduePlacements }}
-              </td>
               <td class="text-end">{{ r.openExceptions }}</td>
             </tr>
             <tr v-if="data.byPurchaser.length === 0">
-              <td colspan="7" class="text-medium-emphasis">{{ lan.dash_noPurchasers }}</td>
+              <td colspan="5" class="text-medium-emphasis">{{ lan.dash_noPurchasers }}</td>
             </tr>
           </tbody>
         </v-table>
       </v-card>
-
-      <v-row class="mt-2">
-        <v-col cols="12" md="6">
-          <v-card>
-            <v-card-title class="text-subtitle-1">{{ lan.dash_nextFollowUps }}</v-card-title>
-            <v-table density="compact">
-              <tbody>
-                <tr
-                  v-for="f in data.dueFollowUps"
-                  :key="`${f.purchaseOrderId}-${f.seq}`"
-                  data-test="followup-row"
-                >
-                  <td>{{ f.poNo }}</td>
-                  <td>{{ f.supplierName || '—' }}</td>
-                  <td :class="{ 'text-error': f.daysLeft < 0, 'text-warning': f.daysLeft === 0 }">
-                    {{ daysLeftLabel(f.daysLeft) }}
-                  </td>
-                </tr>
-                <tr v-if="data.dueFollowUps.length === 0">
-                  <td class="text-medium-emphasis">{{ lan.followUpEmpty }}</td>
-                </tr>
-              </tbody>
-            </v-table>
-          </v-card>
-        </v-col>
-        <v-col cols="12" md="6">
-          <v-card>
-            <v-card-title class="text-subtitle-1">{{ lan.dash_openPlacements }}</v-card-title>
-            <v-table density="compact">
-              <tbody>
-                <tr v-for="p in data.openPlacements" :key="p.id" data-test="placement-row">
-                  <td>{{ p.orderNo }}</td>
-                  <td>{{ shortDateTime(p.deadlineAt) }}</td>
-                  <td>{{ p.assigneeName || lan.placementUnassigned }}</td>
-                </tr>
-                <tr v-if="data.openPlacements.length === 0">
-                  <td class="text-medium-emphasis">{{ lan.placementEmptyOpen }}</td>
-                </tr>
-              </tbody>
-            </v-table>
-          </v-card>
-        </v-col>
-      </v-row>
     </template>
   </v-container>
 </template>

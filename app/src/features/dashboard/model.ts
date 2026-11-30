@@ -1,11 +1,10 @@
-import { fmt, lan } from '@/lang'
+import { lan } from '@/lang'
 
 /** Mirrors the backend's PmcDashboard and PurchasingDashboard. */
 export interface PlacementRow {
   id: number
   orderNo: string
   deadlineAt: string
-  assigneeName: string | null
 }
 
 export interface ExceptionRow {
@@ -32,7 +31,6 @@ export interface PmcDashboard {
     open: number
     overdue: number
     dueSoon: number
-    unassigned: number
     doneLast30Days: number
     onTimeRate: number | null
   }
@@ -52,30 +50,17 @@ export interface PurchaserRow {
   activeOrders: number
   followUpsDueToday: number
   missedLast7Days: number
-  openPlacements: number
-  overduePlacements: number
   openExceptions: number
-}
-
-export interface FollowUpRow {
-  purchaseOrderId: number
-  poNo: string
-  supplierName: string | null
-  stage: string
-  seq: number
-  windowEnd: string
-  daysLeft: number
 }
 
 export interface PurchasingDashboard {
   generatedAt: string
   allPurchasers: boolean
-  placement: { open: number; overdue: number; dueSoon: number; unassigned: number }
+  /** Placement tasks of the whole purchasing department (they are not assigned to purchasers). */
+  placement: { open: number; overdue: number; dueSoon: number }
   followUps: { activeOrders: number; dueToday: number; missedLast7Days: number }
   exceptions: { open: number; urgentOpen: number }
   byPurchaser: PurchaserRow[]
-  dueFollowUps: FollowUpRow[]
-  openPlacements: PlacementRow[]
 }
 
 /** One number tile: a label, the value, a colour when it needs attention, and the page it opens. */
@@ -140,7 +125,7 @@ export function pmcTiles(d: PmcDashboard): Tile[] {
 }
 
 export function purchasingTiles(d: PurchasingDashboard): Tile[] {
-  const tiles = [
+  return [
     tile('placementOpen', d.placement.open, false, '/purchase/placements'),
     tile('placementOverdue', d.placement.overdue, d.placement.overdue > 0, '/purchase/placements'),
     tile(
@@ -172,26 +157,6 @@ export function purchasingTiles(d: PurchasingDashboard): Tile[] {
       'warning',
     ),
   ]
-  if (d.allPurchasers) {
-    tiles.splice(
-      3,
-      0,
-      tile(
-        'placementUnassigned',
-        d.placement.unassigned,
-        d.placement.unassigned > 0,
-        '/purchase/placements',
-        'warning',
-      ),
-    )
-  }
-  return tiles
-}
-
-/** "今天截止", "还剩 2 天", "已过 1 天". */
-export function daysLeftLabel(days: number): string {
-  if (days === 0) return lan.dash_dueToday ?? ''
-  return days > 0 ? fmt(lan.dash_daysLeft, days) : fmt(lan.dash_daysAgo, -days)
 }
 
 /** "2026-11-20 09:15" from an ISO local date-time; '' for null. */
