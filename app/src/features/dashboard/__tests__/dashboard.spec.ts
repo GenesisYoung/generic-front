@@ -8,7 +8,6 @@ vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
 import PmcPage from '@/views/virtulization/pmc/PmcDashboard.vue'
 import PurchasePage from '@/views/virtulization/purchase/PurchaseDashboard.vue'
 import {
-  daysLeftLabel,
   percent,
   pmcTiles,
   purchasingTiles,
@@ -44,7 +43,6 @@ function pmc(): PmcDashboard {
       open: 5,
       overdue: 2,
       dueSoon: 1,
-      unassigned: 1,
       doneLast30Days: 6,
       onTimeRate: 0.8333,
     },
@@ -54,9 +52,7 @@ function pmc(): PmcDashboard {
       openByStatus: { REPORTED: 1, ACKNOWLEDGED: 0, IN_PROGRESS: 1 },
       reportedLast7Days: 2,
     },
-    overduePlacements: [
-      { id: 1, orderNo: 'SO-5', deadlineAt: '2026-11-20T07:00:00', assigneeName: null },
-    ],
+    overduePlacements: [{ id: 1, orderNo: 'SO-5', deadlineAt: '2026-11-20T07:00:00' }],
     urgentExceptions: [],
   }
 }
@@ -65,7 +61,7 @@ function purchasing(all: boolean): PurchasingDashboard {
   return {
     generatedAt: '2026-11-20T10:00:00',
     allPurchasers: all,
-    placement: { open: 2, overdue: 0, dueSoon: 1, unassigned: all ? 1 : 0 },
+    placement: { open: 2, overdue: 0, dueSoon: 1 },
     followUps: { activeOrders: 4, dueToday: 2, missedLast7Days: 1 },
     exceptions: { open: 1, urgentOpen: 1 },
     byPurchaser: all
@@ -76,24 +72,10 @@ function purchasing(all: boolean): PurchasingDashboard {
             activeOrders: 4,
             followUpsDueToday: 2,
             missedLast7Days: 1,
-            openPlacements: 2,
-            overduePlacements: 0,
             openExceptions: 1,
           },
         ]
       : [],
-    dueFollowUps: [
-      {
-        purchaseOrderId: 1,
-        poNo: 'PO-W',
-        supplierName: 'S',
-        stage: 'INITIAL',
-        seq: 1,
-        windowEnd: '2026-11-21',
-        daysLeft: 1,
-      },
-    ],
-    openPlacements: [],
   }
 }
 
@@ -109,20 +91,15 @@ describe('dashboard model', () => {
     expect(byKey.pendingAudit?.to).toBe('/pmc/customer-orders')
   })
 
-  it('shows the unassigned tile only to managers', () => {
-    expect(purchasingTiles(purchasing(true)).some((t) => t.key === 'placementUnassigned')).toBe(
-      true,
-    )
-    expect(purchasingTiles(purchasing(false)).some((t) => t.key === 'placementUnassigned')).toBe(
-      false,
-    )
+  it('shows the same placement tiles to managers and purchasers', () => {
+    const keys = (all: boolean) => purchasingTiles(purchasing(all)).map((t) => t.key)
+    expect(keys(true)).toEqual(keys(false))
+    expect(keys(true)).not.toContain('placementUnassigned')
   })
 
-  it('formats rates and days', () => {
+  it('formats rates', () => {
     expect(percent(null)).toBe('—')
-    expect(daysLeftLabel(0)).toBe('今天截止')
-    expect(daysLeftLabel(2)).toBe('还剩 2 天')
-    expect(daysLeftLabel(-1)).toBe('已过 1 天')
+    expect(percent(0.8333)).toBe('83%')
   })
 })
 
@@ -154,6 +131,8 @@ describe('dashboard pages', () => {
     const mine = mount(PurchasePage, { global: { stubs } })
     await flushPromises()
     expect(mine.find('[data-test="purchaser-row"]').exists()).toBe(false)
-    expect(mine.find('[data-test="followup-row"]').text()).toContain('还剩 1 天')
+    expect(mine.find('[data-test="tile-placementOpen"]').text()).toContain('2')
+    expect(mine.find('[data-test="followup-row"]').exists()).toBe(false)
+    expect(mine.find('[data-test="placement-row"]').exists()).toBe(false)
   })
 })

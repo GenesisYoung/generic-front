@@ -37,9 +37,6 @@ export interface PlacementTask {
   /** Whole hours until the deadline; negative when overdue. */
   hoursLeft: number
   status: PlacementStatus
-  assigneeId: number | null
-  assigneeName: string | null
-  assignedAt: string | null
   doneAt: string | null
   /**
    * LINKED_PO: closed by a PO the old ERP links to the order; MANUAL: PO number
@@ -59,15 +56,8 @@ export interface PlacementPage {
   totalElements: number
   totalPages: number
   page: number
-  /** Open tasks the user can see in each section (tab badges). */
+  /** Open tasks in each section (tab badges). */
   openCounts: Record<PlacementSection, number>
-  /** True with menu.purchaseOrder.update: the user can assign to themselves or a department colleague. */
-  canAssign: boolean
-}
-
-export interface Purchaser {
-  id: number
-  name: string
 }
 
 /** Tasks due within this many hours are shown as "due soon" (the backend reminds 12 h before). */

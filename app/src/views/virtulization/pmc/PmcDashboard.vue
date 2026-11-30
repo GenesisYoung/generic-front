@@ -72,7 +72,6 @@ onMounted(() => {
                 <tr v-for="p in data.overduePlacements" :key="p.id" data-test="overdue-row">
                   <td>{{ p.orderNo }}</td>
                   <td class="text-error">{{ shortDateTime(p.deadlineAt) }}</td>
-                  <td>{{ p.assigneeName || lan.placementUnassigned }}</td>
                 </tr>
                 <tr v-if="data.overduePlacements.length === 0">
                   <td class="text-medium-emphasis">{{ lan.dash_nothingOverdue }}</td>

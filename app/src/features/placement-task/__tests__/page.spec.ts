@@ -3,8 +3,6 @@ import { defineComponent, type Component } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 const api = vi.hoisted(() => ({
   list: vi.fn(),
-  purchasers: vi.fn(),
-  assign: vi.fn(),
   complete: vi.fn(),
 }))
 const perms = vi.hoisted(() => new Set<string>())
@@ -71,9 +69,6 @@ function task(id: number, extra: Partial<PlacementTask> = {}): PlacementTask {
     deadlineAt: '2026-11-22T08:30:00',
     hoursLeft: 29,
     status: 'OPEN',
-    assigneeId: null,
-    assigneeName: null,
-    assignedAt: null,
     doneAt: null,
     doneSource: null,
     donePoNo: null,
@@ -84,12 +79,8 @@ function task(id: number, extra: Partial<PlacementTask> = {}): PlacementTask {
   }
 }
 
-function pageOf(
-  content: PlacementTask[],
-  canAssign = false,
-  openCounts = { PRODUCTION: 0, SAMPLE: 0 },
-) {
-  return { content, totalElements: content.length, totalPages: 1, page: 0, canAssign, openCounts }
+function pageOf(content: PlacementTask[], openCounts = { PRODUCTION: 0, SAMPLE: 0 }) {
+  return { content, totalElements: content.length, totalPages: 1, page: 0, openCounts }
 }
 
 afterEach(() => {
@@ -143,7 +134,7 @@ describe('placement task model', () => {
 })
 
 describe('PlacementTasks page', () => {
-  it('lists open tasks; a purchaser can complete but not assign', async () => {
+  it('lists open tasks; a purchaser can complete them, with no assign action', async () => {
     perms.add('menu.purchaseOrder.update')
     api.list.mockResolvedValue(pageOf([task(1)]))
     const page = mount(Page, { global: { stubs } })
@@ -153,25 +144,9 @@ describe('PlacementTasks page', () => {
     expect(row.text()).toContain('P-1')
     expect(row.find('[data-test="source"]').text()).toBe('采购计划 PL-1')
     expect(row.find('[data-test="lines"]').text()).toBe('0/3')
-    expect(row.find('[data-test="assignee"]').text()).toBe(lan.placementUnassigned)
+    expect(row.find('[data-test="assignee"]').exists()).toBe(false)
     expect(page.find('[data-test="assign"]').exists()).toBe(false)
     expect(page.find('[data-test="complete"]').exists()).toBe(true)
-  })
-
-  it('lets a department member assign a colleague', async () => {
-    perms.add('menu.purchaseOrder.update')
-    api.list.mockResolvedValue(pageOf([task(1)], true))
-    api.purchasers.mockResolvedValue([{ id: 7, name: '王采购' }])
-    api.assign.mockResolvedValue(task(1, { assigneeId: 7, assigneeName: '王采购' }))
-    const page = mount(Page, { global: { stubs } })
-    await flushPromises()
-    await page.find('[data-test="assign"]').trigger('click')
-    await flushPromises()
-    expect(api.purchasers).toHaveBeenCalled()
-
-    await page.find('[data-test="save"]').trigger('click')
-    expect(page.find('[data-test="dialog-error"]').text()).toBe(lan.placementChoosePurchaser)
-    expect(api.assign).not.toHaveBeenCalled()
   })
 
   it('completes a task by hand and shows the backend message on failure', async () => {
@@ -199,7 +174,7 @@ describe('PlacementTasks page', () => {
   })
 
   it('keeps sample orders in their own section', async () => {
-    api.list.mockResolvedValueOnce(pageOf([task(1)], false, { PRODUCTION: 1, SAMPLE: 2 }))
+    api.list.mockResolvedValueOnce(pageOf([task(1)], { PRODUCTION: 1, SAMPLE: 2 }))
     api.list.mockResolvedValueOnce(
       pageOf(
         [
@@ -210,7 +185,6 @@ describe('PlacementTasks page', () => {
             sourceNote: '26256样品单',
           }),
         ],
-        false,
         { PRODUCTION: 1, SAMPLE: 2 },
       ),
     )
@@ -227,10 +201,9 @@ describe('PlacementTasks page', () => {
   })
 
   it('shows nothing to do when the user may not update', async () => {
-    api.list.mockResolvedValue(pageOf([task(1)], true))
+    api.list.mockResolvedValue(pageOf([task(1)]))
     const page = mount(Page, { global: { stubs } })
     await flushPromises()
-    expect(page.find('[data-test="assign"]').exists()).toBe(false)
     expect(page.find('[data-test="complete"]').exists()).toBe(false)
   })
 })
