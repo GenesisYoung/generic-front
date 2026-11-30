@@ -81,10 +81,9 @@ function task(id: number, extra: Partial<PlacementTask> = {}): PlacementTask {
 
 function pageOf(
   content: PlacementTask[],
-  canAssign = false,
   openCounts: Partial<Record<'PRODUCTION' | 'SAMPLE', number>> = { PRODUCTION: 0 },
 ) {
-  return { content, totalElements: content.length, totalPages: 1, page: 0, canAssign, openCounts }
+  return { content, totalElements: content.length, totalPages: 1, page: 0, openCounts }
 }
 
 afterEach(() => {
@@ -178,7 +177,7 @@ describe('PlacementTasks page', () => {
   })
 
   it('lists production orders only, with no sample-order section', async () => {
-    api.list.mockResolvedValueOnce(pageOf([task(1)], false, { PRODUCTION: 1 }))
+    api.list.mockResolvedValueOnce(pageOf([task(1)], { PRODUCTION: 1 }))
     const page = mount(Page, { global: { stubs } })
     await flushPromises()
     expect(api.list).toHaveBeenLastCalledWith('PRODUCTION', true, 0, 20)

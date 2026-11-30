@@ -59,15 +59,8 @@ export interface PlacementPage {
   totalElements: number
   totalPages: number
   page: number
-  /** Open tasks the user can see in each section; SAMPLE is missing while sample tasks are off. */
+  /** Open tasks in each section; SAMPLE is missing while sample tasks are off. */
   openCounts: Partial<Record<PlacementSection, number>>
-  /** True with menu.purchaseOrder.update: the user can assign to themselves or a department colleague. */
-  canAssign: boolean
-}
-
-export interface Purchaser {
-  id: number
-  name: string
 }
 
 /** Tasks due within this many hours are shown as "due soon" (the backend reminds 12 h before). */

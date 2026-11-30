@@ -4,10 +4,9 @@
  * only (purchase plans; POs numbered P...). Sample orders are left out since
  * 2026-11-30. A task is made when the old ERP
  * shows a plan without a purchase order; its POs must be
- * placed within 2 days of the document date. There is one role per department: anyone with
- * menu.purchaseOrder.update can take a task or give it to a colleague in their
- * department. Holders of data.purchaseOrder.all see every task; others see
- * their department's tasks and the unassigned ones. A task closes by itself at
+ * placed within 2 days of the document date. Tasks are not assigned here: the
+ * purchaser of each PO comes from the old ERP. Everyone who can read purchase
+ * orders sees every task. A task closes by itself at
  * the first PO the old ERP links to the order, when the old ERP confirms the
  * document, or by hand here.
  */
@@ -66,7 +65,6 @@ async function load() {
     const result = await placementApi.list(section, openOnly.value, page.value - 1, PAGE_SIZE)
     rows.value = result.content
     totalPages.value = result.totalPages
-    canAssign.value = result.canAssign
   } catch (e) {
     error.value = fmt(lan.placementLoadFailed, message(e))
   } finally {
