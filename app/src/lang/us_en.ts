@@ -225,7 +225,7 @@ const mapping: Record<string, string> = {
   followUpDateFormat: 'The promised date must be YYYY-MM-DD',
   customerOrderReview: 'Customer Orders to Audit',
   customerOrderHint:
-    'Customer orders are copied from the old ERP every 15 minutes, and PMC is notified about new ones. Open orders without an order audit are listed under "To audit".',
+    'Customer orders are copied from the old ERP every 15 minutes, and PMC is notified about new ones. Open orders that have not been through MRP yet and have no order audit are listed under "To audit".',
   customerOrderLoadFailed: 'Could not load customer orders: {0}',
   customerOrderSyncNow: 'Sync now',
   customerOrderSynced: 'Synced from the old ERP',
@@ -245,6 +245,7 @@ const mapping: Record<string, string> = {
   customerOrderCreateAudit: 'Create audit',
   customerOrderNeedsReview: 'Audit not created',
   customerOrderClosed: 'Closed in the old ERP',
+  customerOrderMrpDone: 'MRP already run',
   customerOrderRound: 'Round {0}',
   customerOrderEmptyPending: 'No customer orders waiting for an audit',
   customerOrderEmptyAll: 'No customer orders found',
@@ -259,7 +260,7 @@ const mapping: Record<string, string> = {
   auditStatus_CANCELLED: 'Cancelled',
   placementTasks: 'Purchase Placement',
   placementHint:
-    'When the old ERP has a purchase plan (production orders, POs numbered P...) or a purchase application (sample orders, POs numbered YP...) without a purchase order, the purchase orders must be placed within 2 days of the document date. Anyone in the purchasing department can take the task or give it to a colleague. A task closes by itself at the first PO made from the document, or by hand with a PO number.',
+    'Production orders only (sample orders are not listed). When the old ERP has a purchase plan (POs numbered P...) without a purchase order, the purchase orders must be placed within 2 days of the document date. Anyone in the purchasing department can take the task or give it to a colleague. A task closes by itself at the first PO made from the document, or by hand with a PO number.',
   placementLoadFailed: 'Could not load placement tasks: {0}',
   placementOpenTab: 'Open',
   placementAllTab: 'All',

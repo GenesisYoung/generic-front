@@ -15,7 +15,10 @@ export type PlacementOrderType = 'PRODUCTION' | 'SAMPLE' | 'OTHER'
 /** What created the task. ORDER_AUDIT: PMC order review PASS (tasks made before the switch). */
 export type PlacementSource = 'ORDER_AUDIT' | 'PURCHASE_PLAN' | 'PURCHASE_APPLICATION'
 
-/** The two sections of the page. */
+/**
+ * The backend's sections. The page asks for PRODUCTION only since 2026-11-30;
+ * SAMPLE is answered only when the backend has sample tasks switched on.
+ */
 export const PLACEMENT_SECTIONS = ['PRODUCTION', 'SAMPLE'] as const
 export type PlacementSection = (typeof PLACEMENT_SECTIONS)[number]
 
@@ -59,8 +62,8 @@ export interface PlacementPage {
   totalElements: number
   totalPages: number
   page: number
-  /** Open tasks the user can see in each section (tab badges). */
-  openCounts: Record<PlacementSection, number>
+  /** Open tasks the user can see in each section; SAMPLE is missing while sample tasks are off. */
+  openCounts: Partial<Record<PlacementSection, number>>
   /** True with menu.purchaseOrder.update: the user can assign to themselves or a department colleague. */
   canAssign: boolean
 }
