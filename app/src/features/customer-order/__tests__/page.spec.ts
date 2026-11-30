@@ -41,6 +41,7 @@ function order(id: number, orderNo: string, extra: Partial<CustomerOrder> = {}):
     totalQty: 120,
     legacyAudited: false,
     legacyClosed: false,
+    mrpDone: false,
     firstSeenAt: '2026-11-20T09:15:00',
     needsReview: true,
     auditTaskId: null,
@@ -114,6 +115,7 @@ describe('reviewLabel', () => {
     expect(reviewLabel(order(1, 'A', { legacyClosed: true, needsReview: false }))).toBe(
       '旧 ERP 已关闭',
     )
+    expect(reviewLabel(order(1, 'A', { mrpDone: true, needsReview: false }))).toBe('已运行 MRP')
     expect(
       reviewLabel(order(1, 'A', { needsReview: false, auditRound: 2, auditStatus: 'VERIFIED' })),
     ).toBe('第2轮 · 已核验')

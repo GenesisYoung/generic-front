@@ -224,7 +224,7 @@ const mapping: Record<string, string> = {
   followUpDateFormat: '供应商承诺交期格式应为 YYYY-MM-DD',
   customerOrderReview: '待评审客户订单',
   customerOrderHint:
-    '每15分钟从旧 ERP 同步一次客户订单；新订单会通知 PMC。未关闭且尚未创建订单评审的订单显示在“待评审”中。',
+    '每15分钟从旧 ERP 同步一次客户订单；新订单会通知 PMC。未关闭、尚未运行 MRP 且尚未创建订单评审的订单显示在“待评审”中。',
   customerOrderLoadFailed: '加载客户订单失败：{0}',
   customerOrderSyncNow: '立即同步',
   customerOrderSynced: '已从旧 ERP 同步',
@@ -244,6 +244,7 @@ const mapping: Record<string, string> = {
   customerOrderCreateAudit: '创建评审',
   customerOrderNeedsReview: '待创建评审',
   customerOrderClosed: '旧 ERP 已关闭',
+  customerOrderMrpDone: '已运行 MRP',
   customerOrderRound: '第{0}轮',
   customerOrderEmptyPending: '没有待评审的客户订单',
   customerOrderEmptyAll: '没有找到客户订单',
@@ -258,7 +259,7 @@ const mapping: Record<string, string> = {
   auditStatus_CANCELLED: '已撤销',
   placementTasks: '采购下单任务',
   placementHint:
-    '旧 ERP 中尚未下采购单的采购计划（生产单，采购单号 P 开头）或采购申请（样品单，采购单号 YP 开头），须在单据日期起 2 天内下采购单。采购部任何成员都可认领或指派给本部门同事；由该单据下出第一张采购单时任务自动完成，也可手工填写采购单号完成。',
+    '仅显示生产单（不含样品单）。旧 ERP 中尚未下采购单的采购计划（采购单号 P 开头），须在单据日期起 2 天内下采购单。采购部任何成员都可认领或指派给本部门同事；由该单据下出第一张采购单时任务自动完成，也可手工填写采购单号完成。',
   placementLoadFailed: '无法加载下单任务：{0}',
   placementOpenTab: '未完成',
   placementAllTab: '全部',

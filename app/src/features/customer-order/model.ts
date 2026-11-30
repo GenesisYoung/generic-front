@@ -18,8 +18,10 @@ export interface CustomerOrder {
   legacyAudited: boolean
   /** Closed in the old ERP: needs no audit. */
   legacyClosed: boolean
+  /** The old ERP has already run MRP for the order: past the audit stage. */
+  mrpDone: boolean
   firstSeenAt: string
-  /** Open in the old ERP and no order audit created yet. */
+  /** Open in the old ERP, MRP not run yet, and no order audit created yet. */
   needsReview: boolean
   auditTaskId: string | null
   auditRound: number | null
@@ -49,13 +51,14 @@ export function createAuditQuery(order: Pick<CustomerOrder, 'orderNo'>): { creat
   return { createFor: order.orderNo }
 }
 
-/** The review column: "待创建评审", "已关闭", or "第2轮 · 已核验". */
+/** The review column: "待创建评审", "已关闭", "已运行 MRP", or "第2轮 · 已核验". */
 export function reviewLabel(o: CustomerOrder): string {
   if (o.auditStatus) {
     const status = lan[`auditStatus_${o.auditStatus}`] ?? o.auditStatus
     return `${fmt(lan.customerOrderRound, o.auditRound ?? 1)} · ${status}`
   }
   if (o.legacyClosed) return lan.customerOrderClosed ?? ''
+  if (o.mrpDone) return lan.customerOrderMrpDone ?? ''
   return lan.customerOrderNeedsReview ?? ''
 }
 
