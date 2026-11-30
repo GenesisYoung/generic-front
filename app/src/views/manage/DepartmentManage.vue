@@ -5,6 +5,8 @@
  * Mirrors DefaultPermissionAlloc.vue: a left rail listing departments
  * (paginated, 20/page) with add ("+") and per-row delete ("-"); selecting a
  * department loads its role roster into the right panel (paginated, 20/page).
+ * Each row also has an edit (pencil) button that opens the same form prefilled
+ * with the department's name, value and parent id.
  * A department has ONE role (role_department_tb): its permissions are the
  * default permissions of every member. Turning another role on replaces the
  * current one, so the roster is reloaded after each change.
@@ -54,7 +56,7 @@ const rolePage = ref(1)
 const rolePageCount = ref(0)
 const roleLoading = ref(false)
 
-// ── Add-department form ──────────────────────────────────────────────────────
+// ── Add/edit-department form ──────────────────────────────────────────────────────
 const showForm = ref(false)
 const formData = ref<{
   id: number | null
@@ -128,6 +130,17 @@ function addDepartment() {
   showForm.value = true
 }
 
+/** Opens the form prefilled with an existing department, to edit it. */
+function editDepartment(dept: DepartmentItem) {
+  formData.value = {
+    id: dept.id,
+    deptName: dept.deptName,
+    val: dept.val,
+    parentId: dept.parentId,
+  }
+  showForm.value = true
+}
+
 async function submitDepartment() {
   const resp = await http.post('/admin/departments/save', formData.value)
   if (resp.data.code != 200) {
@@ -136,6 +149,11 @@ async function submitDepartment() {
   }
   showForm.value = false
   await fetchDepartments(deptPage.value)
+  // Keep the right panel's header in step with the edited department.
+  if (currentDept.value) {
+    const fresh = departments.value.find((d) => d.id === currentDept.value?.id)
+    if (fresh) currentDept.value = fresh
+  }
 }
 
 function cancelForm() {
@@ -197,6 +215,15 @@ onMounted(async () => {
             @click="selectDepartment(dept)"
           >
             <template #append>
+              <v-btn
+                v-if="auth.can(Perm.departments.update)"
+                icon="mdi-pencil"
+                size="x-small"
+                variant="text"
+                :title="lan?.editDepartment"
+                data-test="edit-department"
+                @click.stop="editDepartment(dept)"
+              />
               <v-btn
                 v-if="auth.can(Perm.departments.delete)"
                 icon="mdi-minus"
@@ -267,9 +294,10 @@ onMounted(async () => {
       </div>
     </div>
 
-    <!-- Add-department modal -->
+    <!-- Add/edit-department modal -->
     <the-form v-if="showForm">
       <template #form>
+        <h3 class="mb-4">{{ formData.id ? lan?.editDepartment : lan?.addDepartment }}</h3>
         <v-row>
           <v-col>
             <v-text-field :label="lan?.departmentName" v-model="formData.deptName" />

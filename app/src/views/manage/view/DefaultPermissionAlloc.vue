@@ -3,7 +3,7 @@
  * Default permission allocation view (role &harr; permission).
  *
  * Layout: a left rail listing roles (paginated, 20/page) with add ("+") and
- * per-row delete ("-"); selecting a role loads that role's permission roster
+ * per-row edit (pencil) and delete ("-"); selecting a role loads that role's permission roster
  * into the right panel (also paginated, 20/page), where each permission is
  * marked "Processed" (a role_permission_tb link exists) or "Not granted" and
  * can be toggled.
@@ -52,7 +52,7 @@ const permPage = ref(1)
 const permPageCount = ref(0)
 const permLoading = ref(false)
 
-// ── Add-role form ────────────────────────────────────────────────────────────
+// ── Add/edit-role form ────────────────────────────────────────────────────────────
 const showForm = ref(false)
 const formData = ref<{ id: number | null; roleName: string; val: number | null }>({
   id: null,
@@ -113,6 +113,12 @@ function addRole() {
   showForm.value = true
 }
 
+/** Opens the form prefilled with an existing role, to rename it or change its value. */
+function editRole(role: RoleItem) {
+  formData.value = { id: role.id, roleName: role.roleName, val: role.val }
+  showForm.value = true
+}
+
 async function submitRole() {
   const resp = await http.post('/admin/roles/save', formData.value)
   if (resp.data.code != 200) {
@@ -121,6 +127,11 @@ async function submitRole() {
   }
   showForm.value = false
   await fetchRoles(rolePage.value)
+  // Keep the right panel's header in step with the edited role.
+  if (currentRole.value) {
+    const fresh = roles.value.find((r) => r.id === currentRole.value?.id)
+    if (fresh) currentRole.value = fresh
+  }
 }
 
 function cancelForm() {
@@ -177,6 +188,15 @@ onMounted(async () => {
             @click="selectRole(role)"
           >
             <template #append>
+              <v-btn
+                v-if="auth.can(Perm.roles.update)"
+                icon="mdi-pencil"
+                size="x-small"
+                variant="text"
+                :title="lan?.editRole"
+                data-test="edit-role"
+                @click.stop="editRole(role)"
+              />
               <v-btn
                 v-if="auth.can(Perm.roles.delete)"
                 icon="mdi-minus"
@@ -248,9 +268,10 @@ onMounted(async () => {
       </div>
     </div>
 
-    <!-- Add-role modal -->
+    <!-- Add/edit-role modal -->
     <the-form v-if="showForm">
       <template #form>
+        <h3 class="mb-4">{{ formData.id ? lan?.editRole : lan?.addRole }}</h3>
         <v-row>
           <v-col>
             <v-text-field :label="lan?.roleName" v-model="formData.roleName" />
