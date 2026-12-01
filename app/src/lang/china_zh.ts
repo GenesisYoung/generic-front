@@ -387,7 +387,7 @@ const mapping: Record<string, string> = {
   dash_pendingAudit: '待创建评审的客户订单',
   dash_auditsOpen: '进行中的订单评审',
   dash_auditsOverdue: '超期的订单评审',
-  dash_placementOpen: '待下单任务',
+  dash_placementOpen: '下单任务',
   dash_placementOverdue: '超期下单任务',
   dash_placementDueSoon: '12 小时内到期',
   dash_placementOnTime: '近 30 天按时下单率',
