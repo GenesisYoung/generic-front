@@ -16,8 +16,9 @@ export type PlacementOrderType = 'PRODUCTION' | 'SAMPLE' | 'OTHER'
 export type PlacementSource = 'ORDER_AUDIT' | 'PURCHASE_PLAN' | 'PURCHASE_APPLICATION'
 
 /**
- * The backend's sections. The page asks for PRODUCTION only since 2026-11-30;
- * SAMPLE is answered only when the backend has sample tasks switched on.
+ * The page's sections. SAMPLE is listed only for users holding
+ * data.purchaseOrder.sample (purchasers, not PMC); the backend then sends a
+ * SAMPLE open count, which makes the tab appear.
  */
 export const PLACEMENT_SECTIONS = ['PRODUCTION', 'SAMPLE'] as const
 export type PlacementSection = (typeof PLACEMENT_SECTIONS)[number]
@@ -59,7 +60,10 @@ export interface PlacementPage {
   totalElements: number
   totalPages: number
   page: number
-  /** Open tasks in each section; SAMPLE is missing while sample tasks are off. */
+  /**
+   * Open tasks in each section. SAMPLE is missing for users who may not see
+   * sample orders (PMC) and while sample tasks are switched off.
+   */
   openCounts: Partial<Record<PlacementSection, number>>
 }
 
