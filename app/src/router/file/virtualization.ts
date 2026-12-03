@@ -123,6 +123,17 @@ const virtualization: Route[] = [
     },
   },
   {
+    path: '/purchase/tracking',
+    name: 'purchaseTracking',
+    component: () => import('@/views/virtulization/purchase/PurchaseTracking.vue'),
+    meta: {
+      title: 'purchaseTracking',
+      icon: 'mdi-truck-fast-outline',
+      requireAuth: true,
+      permission: ['menu.purchaseTracking.read'],
+    },
+  },
+  {
     path: '/purchase/placements',
     name: 'placementTasks',
     component: () => import('@/views/virtulization/purchase/PlacementTasks.vue'),
