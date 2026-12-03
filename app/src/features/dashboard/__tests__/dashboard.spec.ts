@@ -1,14 +1,19 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, type Component } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
-const api = vi.hoisted(() => ({ pmc: vi.fn(), purchasing: vi.fn() }))
+const api = vi.hoisted(() => ({ pmc: vi.fn(), purchasing: vi.fn(), generalManager: vi.fn() }))
 const push = vi.hoisted(() => vi.fn())
 vi.mock('@/features/dashboard/api', () => ({ dashboardApi: api }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
 import PmcPage from '@/views/virtulization/pmc/PmcDashboard.vue'
 import PurchasePage from '@/views/virtulization/purchase/PurchaseDashboard.vue'
+import GmPage from '@/views/home/GmDashboard.vue'
 import {
+  daysBetween,
   percent,
+  share,
+  trend,
+  type GmDashboard,
   pmcTiles,
   purchasingTiles,
   type PmcDashboard,
@@ -31,6 +36,7 @@ for (const name of [
   'VCol',
   'VCard',
   'VCardTitle',
+  'VIcon',
 ])
   stubs[name] = wrapperStub
 
@@ -79,6 +85,61 @@ function purchasing(all: boolean): PurchasingDashboard {
   }
 }
 
+function gm(): GmDashboard {
+  return {
+    generatedAt: '2026-11-20T10:00:00',
+    atRisk: {
+      count: 1,
+      horizonDays: 7,
+      top: [
+        { orderNo: 'SO-R', customerName: 'ABC', deliveryDate: '2026-11-23', latePurchaseOrders: 2 },
+      ],
+    },
+    overduePurchaseOrders: {
+      overdue: 1,
+      active: 4,
+      topSuppliers: [{ supplier: 'Supplier A', overdueOrders: 1, maxDaysLate: 2 }],
+    },
+    exceptions: {
+      open: 2,
+      urgent: 1,
+      pendingApproval: 0,
+      oldestOpenDays: 1,
+      top: [
+        {
+          id: 1,
+          exceptionNo: 'EX-1',
+          poNo: 'PO-W',
+          supplierName: null,
+          category: 'DELAY',
+          severity: 'URGENT',
+          status: 'REPORTED',
+          reportedAt: '2026-11-19T09:00:00',
+        },
+      ],
+    },
+    flow: {
+      newThisWeek: 6,
+      inReview: 6,
+      reviewOverdue: 1,
+      toPlace: 3,
+      placeOverdue: 0,
+      activePurchaseOrders: 4,
+      overduePurchaseOrders: 1,
+    },
+    discipline: {
+      onTimePlacement: 0.9,
+      onTimePlacementBefore: 0.8,
+      missedFollowUps: 0.05,
+      missedFollowUpsBefore: null,
+    },
+    syncs: [
+      { key: 'PURCHASE_ORDER', lastRunAt: '2026-11-20T09:55:00', status: 'OK' },
+      { key: 'CUSTOMER_ORDER', lastRunAt: '2026-11-20T09:00:00', status: 'FAILED' },
+    ],
+  }
+}
+
 afterEach(() => vi.clearAllMocks())
 
 describe('dashboard model', () => {
@@ -95,6 +156,16 @@ describe('dashboard model', () => {
     const keys = (all: boolean) => purchasingTiles(purchasing(all)).map((t) => t.key)
     expect(keys(true)).toEqual(keys(false))
     expect(keys(true)).not.toContain('placementUnassigned')
+  })
+
+  it('counts days, trends and shares for the general manager dashboard', () => {
+    expect(daysBetween('2026-11-20T10:00:00', '2026-11-23')).toBe(3)
+    expect(daysBetween('2026-11-20', '2026-11-18')).toBe(-2)
+    expect(trend(0.9, 0.8)).toBe('▲')
+    expect(trend(0.7, 0.8)).toBe('▼')
+    expect(trend(0.8, null)).toBe('')
+    expect(share(1, 4)).toBe('25%')
+    expect(share(0, 0)).toBe('—')
   })
 
   it('formats rates', () => {
@@ -134,5 +205,24 @@ describe('dashboard pages', () => {
     expect(mine.find('[data-test="tile-placementOpen"]').text()).toContain('2')
     expect(mine.find('[data-test="followup-row"]').exists()).toBe(false)
     expect(mine.find('[data-test="placement-row"]').exists()).toBe(false)
+  })
+
+  it('general manager dashboard shows the six parts and warns about a failed sync', async () => {
+    api.generalManager.mockResolvedValue(gm())
+    const page = mount(GmPage, { global: { stubs } })
+    await flushPromises()
+    expect(page.find('[data-test="tile-atRisk"] [data-test="tile-value"]').text()).toBe('1')
+    expect(page.find('[data-test="tile-overdue"]').text()).toContain('在途 4 张，占 25%')
+    expect(page.find('[data-test="tile-exceptions"]').text()).toContain('紧急 1 · 待 PMC 审批 0')
+    expect(page.find('[data-test="tile-onTime"] [data-test="trend"]').text()).toBe('▲')
+    expect(page.find('[data-test="flow-review"]').text()).toContain('超时 1')
+    expect(page.find('[data-test="flow-place"]').text()).not.toContain('超时')
+    expect(page.find('[data-test="risk-row"]').text()).toContain('还有 3 天')
+    expect(page.find('[data-test="supplier-row"]').text()).toContain('Supplier A')
+    expect(page.find('[data-test="exception-row"]').text()).toContain('1 天')
+    expect(page.findAll('[data-test="sync-failed"]')).toHaveLength(1)
+    expect(page.find('[data-test="sync-failed"]').text()).toContain('客户订单同步')
+    await page.find('[data-test="tile-overdue"]').trigger('click')
+    expect(push).toHaveBeenCalledWith('/purchase/followups')
   })
 })

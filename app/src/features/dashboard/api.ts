@@ -1,5 +1,5 @@
 import http from '@/api/http'
-import type { PmcDashboard, PurchasingDashboard } from './model'
+import type { GmDashboard, PmcDashboard, PurchasingDashboard } from './model'
 
 interface Envelope<T> {
   status: number
@@ -29,5 +29,8 @@ export const dashboardApi = {
   },
   async purchasing(): Promise<PurchasingDashboard> {
     return unwrap((await http.get<Envelope<PurchasingDashboard>>('/dashboards/purchasing')).data)
+  },
+  async generalManager(): Promise<GmDashboard> {
+    return unwrap((await http.get<Envelope<GmDashboard>>('/dashboards/general-manager')).data)
   },
 }
