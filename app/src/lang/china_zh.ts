@@ -262,7 +262,7 @@ const mapping: Record<string, string> = {
   auditStatus_CANCELLED: '已撤销',
   placementTasks: '采购下单任务',
   placementHint:
-    '仅显示生产单（不含样品单）。旧 ERP 中尚未下采购单的采购计划（采购单号 P 开头），须在单据日期起 2 天内下采购单。每张采购单的采购员以旧 ERP 为准；由该单据下出第一张采购单时任务自动完成，也可手工填写采购单号完成。',
+    '旧 ERP 中尚未下采购单的采购计划（生产单，采购单号 P 开头）或采购申请（样品单，采购单号 YP 开头），须在单据日期起 2 天内下采购单。样品单仅采购部可见。每张采购单的采购员以旧 ERP 为准；由该单据下出第一张采购单时任务自动完成，也可手工填写采购单号完成。',
   placementLoadFailed: '无法加载下单任务：{0}',
   placementOpenTab: '未完成',
   placementAllTab: '全部',

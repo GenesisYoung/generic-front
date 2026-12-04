@@ -263,7 +263,7 @@ const mapping: Record<string, string> = {
   auditStatus_CANCELLED: 'Cancelled',
   placementTasks: 'Purchase Placement',
   placementHint:
-    'Production orders only (sample orders are not listed). When the old ERP has a purchase plan (POs numbered P...) without a purchase order, the purchase orders must be placed within 2 days of the document date. Each PO gets its purchaser in the old ERP. A task closes by itself at the first PO made from the document, or by hand with a PO number.',
+    'When the old ERP has a purchase plan (production orders, POs numbered P...) or a purchase application (sample orders, POs numbered YP...) without a purchase order, the purchase orders must be placed within 2 days of the document date. Sample orders are shown to the purchasing department only. Each PO gets its purchaser in the old ERP. A task closes by itself at the first PO made from the document, or by hand with a PO number.',
   placementLoadFailed: 'Could not load placement tasks: {0}',
   placementOpenTab: 'Open',
   placementAllTab: 'All',
