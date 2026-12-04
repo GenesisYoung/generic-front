@@ -163,3 +163,72 @@ export function purchasingTiles(d: PurchasingDashboard): Tile[] {
 export function shortDateTime(value: string | null): string {
   return value ? value.replace('T', ' ').slice(0, 16) : ''
 }
+
+// ----- general manager dashboard --------------------------------------------
+
+/** Mirrors the backend's GmDashboard. */
+export interface GmDashboard {
+  generatedAt: string
+  atRisk: {
+    count: number
+    horizonDays: number
+    top: {
+      orderNo: string
+      customerName: string | null
+      deliveryDate: string
+      latePurchaseOrders: number
+    }[]
+  }
+  overduePurchaseOrders: {
+    overdue: number
+    active: number
+    topSuppliers: { supplier: string | null; overdueOrders: number; maxDaysLate: number }[]
+  }
+  exceptions: {
+    open: number
+    urgent: number
+    pendingApproval: number
+    oldestOpenDays: number | null
+    top: ExceptionRow[]
+  }
+  flow: {
+    newThisWeek: number
+    inReview: number
+    reviewOverdue: number
+    toPlace: number
+    placeOverdue: number
+    activePurchaseOrders: number
+    overduePurchaseOrders: number
+  }
+  discipline: {
+    onTimePlacement: number | null
+    onTimePlacementBefore: number | null
+    missedFollowUps: number | null
+    missedFollowUpsBefore: number | null
+  }
+  syncs: {
+    key: 'PURCHASE_ORDER' | 'CUSTOMER_ORDER'
+    lastRunAt: string | null
+    status: string | null
+  }[]
+}
+
+/** Whole days from `from` to `to` (ISO dates or date-times); negative when `to` is earlier. */
+export function daysBetween(from: string, to: string): number {
+  const day = (v: string) => Date.UTC(+v.slice(0, 4), +v.slice(5, 7) - 1, +v.slice(8, 10))
+  return Math.round((day(to) - day(from)) / 86_400_000)
+}
+
+/**
+ * "▲" when the rate went up against the period before, "▼" when it went down,
+ * "" when either is missing or they are equal.
+ */
+export function trend(now: number | null, before: number | null): '▲' | '▼' | '' {
+  if (now == null || before == null || Math.round(now * 100) === Math.round(before * 100)) return ''
+  return now > before ? '▲' : '▼'
+}
+
+/** "12%" of a part in a whole, "—" when the whole is 0. */
+export function share(part: number, whole: number): string {
+  return whole === 0 ? '—' : percent(part / whole)
+}
