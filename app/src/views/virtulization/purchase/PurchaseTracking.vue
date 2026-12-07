@@ -8,8 +8,13 @@
  * (granted per department role, or per user on the "By Permission" page).
  * Nothing can be saved here; the purchaser keeps the follow-ups up to date.
  * Sample orders are listed only to users who may see them (purchasers).
+ * The general manager (menu.gmDashboard) uses it too: the purchaser chips show
+ * who holds how many ongoing and overdue orders. Opened with ?keyword=,
+ * ?overdue=1 or ?purchaser= (from the general manager dashboard) it starts
+ * with that filter.
  */
 import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { fmt, lan } from '@/lang'
 import { trackingApi } from '@/features/purchase-tracking/api'
 import {
@@ -20,7 +25,9 @@ import {
   materialColor,
   poStatusColor,
   poStatusLabel,
+  purchaserKey,
   shortDateTime,
+  type PurchaserCount,
   type LatestFilter,
   type TrackingDetail,
   type TrackingRow,
@@ -36,9 +43,19 @@ import {
 
 const PAGE_SIZE = 20
 
+/** First value of a route query parameter, '' when missing. */
+function queryValue(v: unknown): string {
+  const first = Array.isArray(v) ? v[0] : v
+  return typeof first === 'string' ? first : ''
+}
+// useRoute() is undefined when the page is mounted without a router (unit tests).
+const query: Record<string, unknown> = useRoute()?.query ?? {}
+
 const scope = ref<TrackingScope>('ONGOING')
 const latest = ref<LatestFilter>('')
-const keyword = ref('')
+const keyword = ref(queryValue(query.keyword))
+const purchaser = ref(queryValue(query.purchaser))
+const overdueOnly = ref(['1', 'true'].includes(queryValue(query.overdue)))
 const rows = ref<TrackingRow[]>([])
 const summary = ref<TrackingSummary | null>(null)
 const page = ref(1)
@@ -88,6 +105,7 @@ async function load() {
       keyword.value,
       page.value - 1,
       PAGE_SIZE,
+      { purchaser: purchaser.value, overdue: overdueOnly.value },
     )
     rows.value = result.content
     summary.value = result.summary
@@ -110,6 +128,25 @@ function reload() {
 function switchScope(next: TrackingScope) {
   scope.value = next
   reload()
+}
+
+function pickPurchaser(next: string | null | undefined) {
+  purchaser.value = next ?? ''
+  reload()
+}
+
+function toggleOverdue() {
+  overdueOnly.value = !overdueOnly.value
+  reload()
+}
+
+/** "王采购 12 · 3 overdue" for a purchaser chip. */
+function purchaserText(c: PurchaserCount): string {
+  const name =
+    (c.purchaserId == null ? lan.trackingNoPurchaser : c.name) || `#${c.purchaserId ?? ''}`
+  return c.overdue > 0
+    ? fmt(lan.trackingPurchaserOverdue, name, c.ongoing, c.overdue)
+    : fmt(lan.trackingPurchaserCount, name, c.ongoing)
 }
 
 function pickLatest(next: LatestFilter | null | undefined) {
@@ -176,6 +213,36 @@ onMounted(load)
         @keyup.enter="reload"
         @click:clear="((keyword = ''), reload())"
       />
+      <v-chip
+        v-if="summary"
+        :color="overdueOnly ? 'error' : undefined"
+        :variant="overdueOnly ? 'flat' : 'outlined'"
+        prepend-icon="mdi-clock-alert-outline"
+        data-test="overdue-filter"
+        @click="toggleOverdue"
+      >
+        {{ fmt(lan.trackingOverdueOnly, summary.overdue) }}
+      </v-chip>
+    </div>
+
+    <div v-if="summary && summary.byPurchaser.length" class="mb-2" data-test="purchasers">
+      <div class="text-caption text-medium-emphasis">{{ lan.trackingByPurchaser }}</div>
+      <v-chip-group
+        :model-value="purchaser"
+        selected-class="text-primary"
+        @update:model-value="pickPurchaser"
+      >
+        <v-chip value="" filter data-test="purchaser-ALL">{{ lan.trackingFilterAll }}</v-chip>
+        <v-chip
+          v-for="c in summary.byPurchaser"
+          :key="purchaserKey(c)"
+          :value="purchaserKey(c)"
+          filter
+          :data-test="`purchaser-${purchaserKey(c)}`"
+        >
+          {{ purchaserText(c) }}
+        </v-chip>
+      </v-chip-group>
     </div>
 
     <v-chip-group

@@ -50,7 +50,19 @@ function row(id: number, extra: Partial<TrackingRow> = {}): TrackingRow {
   }
 }
 
-const summary = { ongoing: 2, onTrack: 0, atRisk: 1, delayed: 0, notFollowedUp: 1 }
+const summary = {
+  ongoing: 2,
+  onTrack: 0,
+  atRisk: 1,
+  delayed: 0,
+  notFollowedUp: 1,
+  overdue: 1,
+  byPurchaser: [
+    { purchaserId: 7, name: 'Wang', ongoing: 2, overdue: 1 },
+    { purchaserId: null, name: null, ongoing: 1, overdue: 0 },
+  ],
+}
+const noExtra = { purchaser: '', overdue: false }
 
 afterEach(() => vi.clearAllMocks())
 
@@ -80,7 +92,7 @@ describe('PurchaseTracking page', () => {
     const w = mount(Page, { global: { stubs } })
     await flushPromises()
 
-    expect(api.list).toHaveBeenCalledWith('ONGOING', '', '', 0, 20)
+    expect(api.list).toHaveBeenCalledWith('ONGOING', '', '', 0, 20, noExtra)
     const rows = w.findAll('[data-test="row"]')
     expect(rows).toHaveLength(2)
     expect(rows[0]!.find('[data-test="latest"]').text()).toContain('paint late')
@@ -130,8 +142,31 @@ describe('PurchaseTracking page', () => {
     await flushPromises()
     await w.find('[data-test="scope-all"]').trigger('click')
     await flushPromises()
-    expect(api.list).toHaveBeenLastCalledWith('ALL', '', '', 0, 20)
+    expect(api.list).toHaveBeenLastCalledWith('ALL', '', '', 0, 20, noExtra)
     expect(w.find('[data-test="empty"]').exists()).toBe(true)
+  })
+})
+
+describe('PurchaseTracking filters for the general manager', () => {
+  it('shows who holds how many orders and filters by purchaser and overdue', async () => {
+    api.list.mockResolvedValue({
+      content: [row(1)],
+      totalElements: 1,
+      totalPages: 1,
+      page: 0,
+      summary,
+    })
+    const w = mount(Page, { global: { stubs } })
+    await flushPromises()
+    expect(w.find('[data-test="purchaser-7"]').text()).toBe('Wang 2 · 逾期 1')
+    expect(w.find('[data-test="purchaser-NONE"]').text()).toBe('未匹配采购员 1')
+
+    await w.find('[data-test="overdue-filter"]').trigger('click')
+    await flushPromises()
+    expect(api.list).toHaveBeenLastCalledWith('ONGOING', '', '', 0, 20, {
+      purchaser: '',
+      overdue: true,
+    })
   })
 })
 

@@ -1,5 +1,11 @@
 import http from '@/api/http'
-import type { LatestFilter, TrackingDetail, TrackingPage, TrackingScope } from './model'
+import type {
+  LatestFilter,
+  TrackingDetail,
+  TrackingExtraFilter,
+  TrackingPage,
+  TrackingScope,
+} from './model'
 
 /** The backend wraps every answer as { status, message, object } and may answer HTTP 200 with status 4xx. */
 interface Envelope<T> {
@@ -24,7 +30,7 @@ function unwrap<T>(env: Envelope<T>): T {
   return env.object
 }
 
-/** Read-only purchase order tracking (GET only; permission menu.purchaseTracking.read). */
+/** Read-only purchase order tracking (GET only; permission menu.purchaseTracking.read or menu.gmDashboard). */
 export const trackingApi = {
   /** A page of orders with their newest follow-up, newest order date first, plus counts. */
   async list(
@@ -33,10 +39,13 @@ export const trackingApi = {
     keyword: string,
     page: number,
     size: number,
+    extra: TrackingExtraFilter = { purchaser: '', overdue: false },
   ): Promise<TrackingPage> {
-    const params: Record<string, string | number> = { scope, page, size }
+    const params: Record<string, string | number | boolean> = { scope, page, size }
     if (latest) params.latest = latest
     if (keyword.trim()) params.keyword = keyword.trim()
+    if (extra.purchaser) params.purchaser = extra.purchaser
+    if (extra.overdue) params.overdue = true
     return unwrap((await http.get<Envelope<TrackingPage>>('/purchase-tracking', { params })).data)
   },
   /** One order with its follow-up tasks, records, lines and exceptions. */

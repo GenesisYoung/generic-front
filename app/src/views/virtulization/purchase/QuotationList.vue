@@ -221,11 +221,7 @@ onMounted(() => load())
             </v-chip>
           </td>
           <td data-test="bought">
-            <v-chip
-              size="small"
-              variant="tonal"
-              :color="o.planLinesBought ? 'warning' : 'success'"
-            >
+            <v-chip size="small" variant="tonal" :color="o.planLinesBought ? 'warning' : 'success'">
               {{ boughtLabel(o) }}
             </v-chip>
           </td>

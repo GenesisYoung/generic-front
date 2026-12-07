@@ -171,12 +171,19 @@ export interface GmDashboard {
   generatedAt: string
   atRisk: {
     count: number
+    /** Orders whose delivery date has already passed. */
+    pastDue: number
+    /** Orders due from today up to horizonDays ahead. */
+    dueSoon: number
     horizonDays: number
+    /** Every order at risk (at most 100), earliest delivery date first. */
     top: {
       orderNo: string
       customerName: string | null
       deliveryDate: string
       latePurchaseOrders: number
+      /** The late purchase orders that buy for this customer order. */
+      latePoNos: string[]
     }[]
   }
   overduePurchaseOrders: {
@@ -231,4 +238,15 @@ export function trend(now: number | null, before: number | null): '▲' | '▼' 
 /** "12%" of a part in a whole, "—" when the whole is 0. */
 export function share(part: number, whole: number): string {
   return whole === 0 ? '—' : percent(part / whole)
+}
+
+/** Route of the purchase order tracking page with the given filters. */
+export function trackingLink(q: { keyword?: string; overdue?: boolean }): {
+  path: string
+  query: Record<string, string>
+} {
+  const query: Record<string, string> = {}
+  if (q.keyword) query.keyword = q.keyword
+  if (q.overdue) query.overdue = '1'
+  return { path: '/purchase/tracking', query }
 }
