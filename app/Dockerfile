@@ -1,10 +1,27 @@
 # syntax=docker/dockerfile:1
+# ---- deps ----------------------------------------------------------------
+# Install packages inside Linux so npm picks the Linux (musl) native
+# binaries, e.g. @rolldown/binding-linux-x64-musl.
+FROM node:22-alpine AS deps
+WORKDIR /app
+# Optional mirror for servers that reach registry.npmjs.org slowly, e.g.
+#   NPM_REGISTRY=https://registry.npmmirror.com
+ARG NPM_REGISTRY=
+COPY package.json package-lock.json ./
+COPY docker/ensure-native-bindings.sh /usr/local/bin/ensure-native-bindings
+RUN if [ -n "$NPM_REGISTRY" ]; then npm config set registry "$NPM_REGISTRY"; fi \
+ && npm ci --no-audit --no-fund \
+ && sh /usr/local/bin/ensure-native-bindings
+
 # ---- build ---------------------------------------------------------------
 FROM node:22-alpine AS build
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
 COPY . .
+# If the build context carries a node_modules folder from the host (macOS or
+# Windows, e.g. when .dockerignore was not copied to the server), it holds the
+# wrong native binaries. Drop it and use the Linux one from the deps stage.
+RUN rm -rf node_modules dist
+COPY --from=deps /app/node_modules ./node_modules
 # Same origin as the page: nginx forwards /api and /ws to the backend.
 ARG VITE_BASE_URL=/api
 ARG VITE_MESSAGE_URL=/ws
