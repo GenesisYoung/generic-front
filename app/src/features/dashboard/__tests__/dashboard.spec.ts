@@ -37,6 +37,7 @@ for (const name of [
   'VCard',
   'VCardTitle',
   'VIcon',
+  'VCardSubtitle',
 ])
   stubs[name] = wrapperStub
 
@@ -90,9 +91,17 @@ function gm(): GmDashboard {
     generatedAt: '2026-11-20T10:00:00',
     atRisk: {
       count: 1,
+      pastDue: 0,
+      dueSoon: 1,
       horizonDays: 7,
       top: [
-        { orderNo: 'SO-R', customerName: 'ABC', deliveryDate: '2026-11-23', latePurchaseOrders: 2 },
+        {
+          orderNo: 'SO-R',
+          customerName: 'ABC',
+          deliveryDate: '2026-11-23',
+          latePurchaseOrders: 2,
+          latePoNos: ['PO-W', 'PO-Z'],
+        },
       ],
     },
     overduePurchaseOrders: {
@@ -222,7 +231,14 @@ describe('dashboard pages', () => {
     expect(page.find('[data-test="exception-row"]').text()).toContain('1 天')
     expect(page.findAll('[data-test="sync-failed"]')).toHaveLength(1)
     expect(page.find('[data-test="sync-failed"]').text()).toContain('客户订单同步')
+    expect(page.find('[data-test="tile-atRisk"]').text()).toContain('已过交期 0 · 7 天内交货 1')
+    expect(page.findAll('[data-test="risk-po"]').map((c) => c.text())).toEqual(['PO-W', 'PO-Z'])
     await page.find('[data-test="tile-overdue"]').trigger('click')
-    expect(push).toHaveBeenCalledWith('/purchase/followups')
+    expect(push).toHaveBeenCalledWith({ path: '/purchase/tracking', query: { overdue: '1' } })
+    await page.findAll('[data-test="risk-po"]')[1]!.trigger('click')
+    expect(push).toHaveBeenLastCalledWith({
+      path: '/purchase/tracking',
+      query: { keyword: 'PO-Z' },
+    })
   })
 })

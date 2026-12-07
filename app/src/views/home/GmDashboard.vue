@@ -4,7 +4,9 @@
  * passes every check). Only decision-level numbers, on purpose:
  * 1 customer orders at risk, 2 overdue purchase orders, 3 urgent and high
  * exceptions, 4 the order flow, 5 on-time placement, 6 data freshness.
- * Daily work details stay on the PMC and purchasing dashboards.
+ * Daily work details stay on the PMC and purchasing dashboards; who holds which
+ * purchase order is on the purchase order tracking page, which the order
+ * numbers, the overdue tile and the supplier rows open.
  */
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -15,6 +17,7 @@ import {
   percent,
   share,
   shortDateTime,
+  trackingLink,
   trend,
   type GmDashboard,
 } from '@/features/dashboard/model'
@@ -56,6 +59,11 @@ function syncText(s: GmDashboard['syncs'][number]): string {
   const name = lan[`gm_sync_${s.key}`] ?? s.key
   if (!s.lastRunAt) return fmt(lan.gm_syncNever, name)
   return fmt(lan.gm_syncOk, name, shortDateTime(s.lastRunAt))
+}
+
+/** Scrolls to the full list of orders at risk (the tile shows only the count). */
+function showAtRiskList() {
+  document.getElementById('gm-at-risk')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
 const failedSyncs = computed(() => data.value?.syncs.filter((s) => s.status === 'FAILED') ?? [])
@@ -103,14 +111,21 @@ const failedSyncs = computed(() => data.value?.syncs.filter((s) => s.status === 
             :color="data.atRisk.count > 0 ? 'error' : 'success'"
             class="pa-3 h-100 cursor-pointer"
             data-test="tile-atRisk"
-            @click="router.push('/pmc/customer-orders')"
+            @click="showAtRiskList"
           >
             <div class="text-caption">{{ lan.gm_atRisk }}</div>
             <div class="text-h4 font-weight-medium" data-test="tile-value">
               {{ data.atRisk.count }}
             </div>
             <div class="text-caption text-medium-emphasis">
-              {{ fmt(lan.gm_atRiskHint, data.atRisk.horizonDays) }}
+              {{
+                fmt(
+                  lan.gm_atRiskSplit,
+                  data.atRisk.pastDue,
+                  data.atRisk.dueSoon,
+                  data.atRisk.horizonDays,
+                )
+              }}
             </div>
           </v-card>
         </v-col>
@@ -120,7 +135,7 @@ const failedSyncs = computed(() => data.value?.syncs.filter((s) => s.status === 
             :color="data.overduePurchaseOrders.overdue > 0 ? 'error' : 'success'"
             class="pa-3 h-100 cursor-pointer"
             data-test="tile-overdue"
-            @click="router.push('/purchase/followups')"
+            @click="router.push(trackingLink({ overdue: true }))"
           >
             <div class="text-caption">{{ lan.gm_overduePos }}</div>
             <div class="text-h4 font-weight-medium" data-test="tile-value">
@@ -210,7 +225,11 @@ const failedSyncs = computed(() => data.value?.syncs.filter((s) => s.status === 
             </div>
           </div>
           <v-icon class="align-self-center" icon="mdi-chevron-right" />
-          <div class="flow-step" data-test="flow-pos">
+          <div
+            class="flow-step cursor-pointer"
+            data-test="flow-pos"
+            @click="router.push(trackingLink({}))"
+          >
             <div class="text-caption">{{ lan.gm_flowPos }}</div>
             <div class="text-h5">{{ data.flow.activePurchaseOrders }}</div>
             <div v-if="data.flow.overduePurchaseOrders > 0" class="text-caption text-error">
@@ -220,38 +239,60 @@ const failedSyncs = computed(() => data.value?.syncs.filter((s) => s.status === 
         </div>
       </v-card>
 
-      <!-- top 5 lists of parts 1, 2 and 3 -->
+      <!-- 1. every customer order at risk, with its late purchase orders -->
+      <v-card id="gm-at-risk" class="mt-3" data-test="risk-card">
+        <v-card-title class="text-subtitle-1">
+          {{ lan.gm_atRisk }} ({{ data.atRisk.count }})
+        </v-card-title>
+        <v-card-subtitle class="text-wrap pb-2">
+          {{ fmt(lan.gm_atRiskRule, data.atRisk.horizonDays) }}
+        </v-card-subtitle>
+        <v-table
+          density="compact"
+          fixed-header
+          :height="data.atRisk.top.length > 8 ? 420 : undefined"
+        >
+          <thead>
+            <tr>
+              <th>{{ lan.gm_colOrder }}</th>
+              <th>{{ lan.gm_colCustomer }}</th>
+              <th>{{ lan.gm_colDelivery }}</th>
+              <th>{{ lan.gm_colLatePoNos }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="r in data.atRisk.top" :key="r.orderNo" data-test="risk-row">
+              <td class="text-no-wrap">{{ r.orderNo }}</td>
+              <td>{{ r.customerName }}</td>
+              <td class="text-no-wrap">
+                {{ r.deliveryDate }}
+                <span class="text-caption text-error">{{ deliveryNote(r.deliveryDate) }}</span>
+              </td>
+              <td>
+                <v-chip
+                  v-for="no in r.latePoNos"
+                  :key="no"
+                  size="x-small"
+                  variant="tonal"
+                  color="error"
+                  class="mr-1 my-1"
+                  data-test="risk-po"
+                  @click="router.push(trackingLink({ keyword: no }))"
+                >
+                  {{ no }}
+                </v-chip>
+              </td>
+            </tr>
+            <tr v-if="data.atRisk.top.length === 0">
+              <td colspan="4" class="text-medium-emphasis">{{ lan.gm_noneAtRisk }}</td>
+            </tr>
+          </tbody>
+        </v-table>
+      </v-card>
+
+      <!-- top 5 lists of parts 2 and 3 -->
       <v-row class="mt-1">
-        <v-col cols="12" md="4">
-          <v-card class="h-100">
-            <v-card-title class="text-subtitle-1">{{ lan.gm_atRisk }}</v-card-title>
-            <v-table density="compact">
-              <thead>
-                <tr>
-                  <th>{{ lan.gm_colOrder }}</th>
-                  <th>{{ lan.gm_colCustomer }}</th>
-                  <th>{{ lan.gm_colDelivery }}</th>
-                  <th class="text-right">{{ lan.gm_colLatePos }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="r in data.atRisk.top" :key="r.orderNo" data-test="risk-row">
-                  <td>{{ r.orderNo }}</td>
-                  <td>{{ r.customerName }}</td>
-                  <td>
-                    {{ r.deliveryDate.slice(5) }}
-                    <span class="text-caption text-error">{{ deliveryNote(r.deliveryDate) }}</span>
-                  </td>
-                  <td class="text-right">{{ r.latePurchaseOrders }}</td>
-                </tr>
-                <tr v-if="data.atRisk.top.length === 0">
-                  <td colspan="4" class="text-medium-emphasis">{{ lan.gm_noneAtRisk }}</td>
-                </tr>
-              </tbody>
-            </v-table>
-          </v-card>
-        </v-col>
-        <v-col cols="12" md="4">
+        <v-col cols="12" md="6">
           <v-card class="h-100">
             <v-card-title class="text-subtitle-1">{{ lan.gm_topSuppliers }}</v-card-title>
             <v-table density="compact">
@@ -267,6 +308,8 @@ const failedSyncs = computed(() => data.value?.syncs.filter((s) => s.status === 
                   v-for="s in data.overduePurchaseOrders.topSuppliers"
                   :key="s.supplier ?? ''"
                   data-test="supplier-row"
+                  class="cursor-pointer"
+                  @click="router.push(trackingLink({ keyword: s.supplier ?? '', overdue: true }))"
                 >
                   <td>{{ s.supplier ?? '—' }}</td>
                   <td class="text-right">{{ s.overdueOrders }}</td>
@@ -279,7 +322,7 @@ const failedSyncs = computed(() => data.value?.syncs.filter((s) => s.status === 
             </v-table>
           </v-card>
         </v-col>
-        <v-col cols="12" md="4">
+        <v-col cols="12" md="6">
           <v-card class="h-100">
             <v-card-title class="text-subtitle-1">{{ lan.gm_serious }}</v-card-title>
             <v-table density="compact">

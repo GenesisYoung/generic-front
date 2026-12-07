@@ -49,12 +49,34 @@ export interface TrackingRow {
   pastExpectedDate: boolean
 }
 
+/** Ongoing and overdue orders of one purchaser; purchaserId null = staff code matches no user. */
+export interface PurchaserCount {
+  purchaserId: number | null
+  name: string | null
+  ongoing: number
+  overdue: number
+}
+
 export interface TrackingSummary {
   ongoing: number
   onTrack: number
   atRisk: number
   delayed: number
   notFollowedUp: number
+  /** Ongoing orders past their expected delivery date. */
+  overdue: number
+  byPurchaser: PurchaserCount[]
+}
+
+/** Extra list filters: a purchaser's user id, 'NONE' (no matched purchaser) or '' (everyone); overdue only. */
+export interface TrackingExtraFilter {
+  purchaser: string
+  overdue: boolean
+}
+
+/** The value of the purchaser filter for one purchaser count. */
+export function purchaserKey(c: PurchaserCount): string {
+  return c.purchaserId == null ? 'NONE' : String(c.purchaserId)
 }
 
 export interface TrackingPage {
