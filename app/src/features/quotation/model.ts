@@ -6,7 +6,8 @@ import { fmt, lan } from '@/lang'
 
 export type BomStatus = 'BOTH' | 'PRODUCT_ONLY' | 'PACKAGING_ONLY' | 'NONE'
 export type BomFilter = 'ALL' | 'WITH' | 'WITHOUT'
-export type FeeBase = 'MATERIAL' | 'COST' | 'PRICE'
+/** FIXED: a fixed amount per finished product (ratePercent holds the amount). */
+export type FeeBase = 'MATERIAL' | 'COST' | 'PRICE' | 'FIXED'
 export type PriceCheck = 'OK' | 'HIGH' | 'LOW' | 'NO_BASE' | 'NO_PRICE'
 export type ItemKind = 'PRODUCT' | 'PACKAGING'
 
@@ -17,8 +18,9 @@ export interface Fee {
   enabled: boolean
 }
 
+/** Margin used from this order line quantity (pieces) up; the profit is a percentage of the BOM cost. */
 export interface MarginTier {
-  minAmount: number
+  minQty: number
   ratePercent: number
 }
 
@@ -190,13 +192,13 @@ export interface CalculateRequest {
 
 export const FEE_CODES = [
   'SHIPPING',
-  'LOADING',
+  'ASSEMBLY',
   'MANAGEMENT',
   'MATERIAL_LOSS',
   'DEVELOPMENT',
   'TAX',
 ] as const
-export const FEE_BASES: readonly FeeBase[] = ['MATERIAL', 'COST', 'PRICE']
+export const FEE_BASES: readonly FeeBase[] = ['MATERIAL', 'COST', 'PRICE', 'FIXED']
 
 export function bomStatusLabel(s: BomStatus): string {
   return lan[`quotationBom_${s}`] ?? s
@@ -292,6 +294,21 @@ export function parseManualPrice(v: unknown): number | null | undefined {
   return n === 0 ? null : n
 }
 
+/** Highest fixed fee per finished product. */
+export const MAX_FIXED = 1000000
+
+/** Suffix of a fee's value field: % for a percentage, "per unit" for a FIXED amount. */
+export function feeSuffix(base: string): string {
+  return base === 'FIXED' ? (lan.quotationPerUnit ?? '') : '%'
+}
+
+/** A fee value: a percentage from 0 to 100, or for a FIXED fee an amount from 0 to MAX_FIXED. */
+export function validFee(base: string, v: unknown): boolean {
+  if (base !== 'FIXED') return validRate(v)
+  const n = typeof v === 'string' ? Number(v) : v
+  return typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= MAX_FIXED
+}
+
 /** Valid rate: a number from 0 to 100. */
 export function validRate(v: unknown): boolean {
   const n = typeof v === 'string' ? Number(v) : v
@@ -301,12 +318,13 @@ export function validRate(v: unknown): boolean {
 /** Checks the settings form; returns a localized message or ''. */
 export function validateSettings(s: QuotationSettings): string {
   for (const f of s.fees) {
-    if (!validRate(f.ratePercent)) return lan.quotationRateRange ?? ''
+    if (!validFee(f.base, f.ratePercent))
+      return (f.base === 'FIXED' ? lan.quotationFixedRange : lan.quotationRateRange) ?? ''
   }
   if (s.marginTiers.length === 0) return lan.quotationTierRequired ?? ''
   const mins = new Set<number>()
   for (const t of s.marginTiers) {
-    const min = Number(t.minAmount)
+    const min = Number(t.minQty)
     if (!Number.isFinite(min) || min < 0) return lan.quotationTierMin ?? ''
     if (mins.has(min)) return lan.quotationTierDuplicate ?? ''
     mins.add(min)
@@ -321,8 +339,8 @@ export function normalizeSettings(s: QuotationSettings): QuotationSettings {
     ...s,
     fees: s.fees.map((f) => ({ ...f, ratePercent: Number(f.ratePercent) })),
     marginTiers: s.marginTiers
-      .map((t) => ({ minAmount: Number(t.minAmount), ratePercent: Number(t.ratePercent) }))
-      .sort((a, b) => a.minAmount - b.minAmount),
+      .map((t) => ({ minQty: Number(t.minQty), ratePercent: Number(t.ratePercent) }))
+      .sort((a, b) => a.minQty - b.minQty),
   }
 }
 

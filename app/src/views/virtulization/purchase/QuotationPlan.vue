@@ -32,7 +32,9 @@ import {
   price,
   qty,
   sourceLabel,
+  validFee,
   validRate,
+  feeSuffix,
   type CalculateRequest,
   type QuotationItem,
   type QuotationPlan,
@@ -161,8 +163,8 @@ function applyRates() {
   const p = plan.value
   if (!p) return
   for (const f of p.fees) {
-    if (!validRate(feeRates.value[f.code])) {
-      error.value = lan.quotationRateRange ?? ''
+    if (!validFee(f.base, feeRates.value[f.code])) {
+      error.value = (f.base === 'FIXED' ? lan.quotationFixedRange : lan.quotationRateRange) ?? ''
       return
     }
   }
@@ -258,6 +260,16 @@ onMounted(calculate)
       {{ notice }}
     </v-alert>
     <v-alert
+      v-if="plan && plan.missingPriceCount > 0"
+      type="error"
+      variant="tonal"
+      class="mb-2"
+      prominent
+      data-test="incomplete"
+    >
+      {{ fmt(lan.quotationIncomplete, plan.missingPriceCount) }}
+    </v-alert>
+    <v-alert
       v-if="plan && plan.warnings.length"
       type="warning"
       variant="tonal"
@@ -322,6 +334,7 @@ onMounted(calculate)
             <tr
               v-for="(i, n) in s.items"
               :key="`${i.bomCode}-${i.lineNo}-${i.materialCode}-${n}`"
+              :class="{ 'no-price': i.unitPrice == null }"
               data-test="item-row"
             >
               <td>
@@ -470,12 +483,14 @@ onMounted(calculate)
               </tr>
               <tr v-for="f in feesBeforeProfit" :key="f.code" data-test="fee-row">
                 <td>{{ feeLabel(f.code) }}</td>
-                <td class="text-caption">{{ baseLabel(f.base) }} {{ price(f.baseAmount) }}</td>
+                <td class="text-caption">
+                  {{ baseLabel(f.base) }} {{ f.base === 'FIXED' ? '' : price(f.baseAmount) }}
+                </td>
                 <td>
                   <v-text-field
                     v-model.number="feeRates[f.code]"
                     type="number"
-                    suffix="%"
+                    :suffix="feeSuffix(f.base)"
                     density="compact"
                     hide-details
                     :data-test="`rate-${f.code}`"
@@ -498,7 +513,7 @@ onMounted(calculate)
                         ? lan.quotationMarginManual
                         : fmt(
                             lan.quotationMarginTier,
-                            money(unit?.marginTierMin ?? plan.marginTierMin),
+                            qty(unit?.marginTierMin ?? plan.marginTierMin),
                           )
                     }}
                   </div>
@@ -527,12 +542,14 @@ onMounted(calculate)
               </tr>
               <tr v-for="f in feesAfterProfit" :key="f.code" data-test="fee-row">
                 <td>{{ feeLabel(f.code) }}</td>
-                <td class="text-caption">{{ baseLabel(f.base) }} {{ price(f.baseAmount) }}</td>
+                <td class="text-caption">
+                  {{ baseLabel(f.base) }} {{ f.base === 'FIXED' ? '' : price(f.baseAmount) }}
+                </td>
                 <td>
                   <v-text-field
                     v-model.number="feeRates[f.code]"
                     type="number"
-                    suffix="%"
+                    :suffix="feeSuffix(f.base)"
                     density="compact"
                     hide-details
                     :data-test="`rate-${f.code}`"
@@ -578,3 +595,10 @@ onMounted(calculate)
     </template>
   </v-container>
 </template>
+
+<style scoped>
+/* A material without any price counts as 0: make it impossible to miss. */
+.no-price {
+  background-color: rgba(var(--v-theme-error), 0.12);
+}
+</style>
