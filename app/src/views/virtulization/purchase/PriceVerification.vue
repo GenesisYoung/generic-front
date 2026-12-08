@@ -4,8 +4,10 @@
  *
  * The purchaser types part of a finished (成品) or semi-finished (半成品)
  * part code, name or spec; no sales order is needed. Picking a part shows
- * every bought line of its standard BOM, priced like a quotation: the last
- * purchase price first (flagged, with its date and PO no.), the cheapest
+ * every bought line of its standard BOM, priced like a quotation but with one
+ * extra source first: the price paid for an earlier sales order of this same
+ * part (flagged with that order no., PO no. and date); then the last
+ * purchase price (flagged, with its date and PO no.), the cheapest
  * valid purchase strategy price when the material was never bought, or a
  * price typed in by hand. The check column compares the price with the last
  * purchase price. The purchaser may pick another supplier or type a price to
@@ -403,12 +405,28 @@ onMounted(async () => {
                   <v-chip
                     size="x-small"
                     variant="tonal"
-                    :color="i.priceSource === 'LAST_PURCHASE' ? 'primary' : undefined"
+                    :color="
+                      i.priceSource === 'ORDER_HISTORY'
+                        ? 'success'
+                        : i.priceSource === 'LAST_PURCHASE'
+                          ? 'primary'
+                          : undefined
+                    "
                   >
                     {{ sourceLabel(i.priceSource) }}
                   </v-chip>
                   <div
-                    v-if="i.priceSource === 'LAST_PURCHASE' && i.lastPurchaseDate"
+                    v-if="i.priceSource === 'ORDER_HISTORY' && i.historyOrderNo"
+                    class="text-caption text-medium-emphasis"
+                    :data-test="`history-${i.materialCode}`"
+                  >
+                    {{ fmt(lan.priceVerificationFromOrder, i.historyOrderNo) }}
+                  </div>
+                  <div
+                    v-if="
+                      (i.priceSource === 'LAST_PURCHASE' || i.priceSource === 'ORDER_HISTORY') &&
+                      i.lastPurchaseDate
+                    "
                     class="text-caption text-medium-emphasis"
                   >
                     {{ fmt(lan.quotationLastPurchaseOn, i.lastPurchaseDate.slice(0, 10)) }}

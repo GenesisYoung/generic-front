@@ -181,6 +181,29 @@ describe('price verification page', () => {
     })
   })
 
+  it('flags a price paid for an earlier order of the same part', async () => {
+    query.part = 'H58-150W'
+    api.status.mockResolvedValue({ available: true })
+    api.prices.mockResolvedValue(
+      prices({
+        productItems: [
+          item('M1', {
+            priceSource: 'ORDER_HISTORY',
+            selectedKey: 'ORDER_HISTORY',
+            historyOrderNo: '26398-W1',
+            lastPurchaseNo: 'P26-3',
+            lastPurchaseDate: '2026-10-05',
+          }),
+        ],
+      }),
+    )
+    const w = mountPage()
+    await flushPromises()
+    expect(w.find('[data-test="source-M1"]').text()).toContain(lan.quotationSource_ORDER_HISTORY)
+    expect(w.find('[data-test="history-M1"]').text()).toContain('26398-W1')
+    expect(w.find('[data-test="source-M1"]').text()).toContain('P26-3')
+  })
+
   it('says so when the old ERP is not connected', async () => {
     api.status.mockResolvedValue({ available: false })
     const w = mountPage()
