@@ -17,6 +17,7 @@ import { quotationApi } from '@/features/quotation/api'
 import {
   FEE_BASES,
   baseLabel,
+  feeSuffix,
   bomStatusColor,
   bomStatusLabel,
   boughtLabel,
@@ -94,7 +95,7 @@ async function openSettings() {
 }
 
 function addTier() {
-  settings.value?.marginTiers.push({ minAmount: 0, ratePercent: 0 })
+  settings.value?.marginTiers.push({ minQty: 0, ratePercent: 0 })
 }
 
 function removeTier(i: number) {
@@ -276,7 +277,7 @@ onMounted(() => load())
                   <v-text-field
                     v-model.number="f.ratePercent"
                     type="number"
-                    suffix="%"
+                    :suffix="feeSuffix(f.base)"
                     :disabled="!canEdit"
                     density="compact"
                     hide-details
@@ -299,7 +300,7 @@ onMounted(() => load())
             data-test="tier-row"
           >
             <v-text-field
-              v-model.number="t.minAmount"
+              v-model.number="t.minQty"
               type="number"
               :label="lan.quotationTierMinLabel"
               :disabled="!canEdit"

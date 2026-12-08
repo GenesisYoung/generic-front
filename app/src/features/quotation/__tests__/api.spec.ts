@@ -26,13 +26,13 @@ describe('quotation API', () => {
     })
     await quotationApi.saveSettings({
       fees: [],
-      marginTiers: [{ minAmount: '5' as unknown as number, ratePercent: 1 }],
+      marginTiers: [{ minQty: '5' as unknown as number, ratePercent: 1 }],
       priceCheckLow: 0.8,
       priceCheckHigh: 1.2,
     })
     expect(http.put).toHaveBeenCalledWith(
       '/quotations/settings',
-      expect.objectContaining({ marginTiers: [{ minAmount: 5, ratePercent: 1 }] }),
+      expect.objectContaining({ marginTiers: [{ minQty: 5, ratePercent: 1 }] }),
     )
   })
 

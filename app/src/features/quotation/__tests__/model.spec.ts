@@ -5,6 +5,8 @@ import {
   boughtLabel,
   checkColor,
   feeLabel,
+  feeSuffix,
+  validFee,
   fileNameFrom,
   money,
   normalizeSettings,
@@ -20,8 +22,8 @@ function settings(extra: Partial<QuotationSettings> = {}): QuotationSettings {
   return {
     fees: [{ code: 'TAX', base: 'PRICE', ratePercent: 6, enabled: true }],
     marginTiers: [
-      { minAmount: 0, ratePercent: 15 },
-      { minAmount: 3000, ratePercent: 10 },
+      { minQty: 0, ratePercent: 15 },
+      { minQty: 3000, ratePercent: 10 },
     ],
     priceCheckLow: 0.8,
     priceCheckHigh: 1.2,
@@ -51,8 +53,8 @@ describe('quotation model', () => {
       validateSettings(
         settings({
           marginTiers: [
-            { minAmount: 1000, ratePercent: 15 },
-            { minAmount: 1000, ratePercent: 10 },
+            { minQty: 1000, ratePercent: 15 },
+            { minQty: 1000, ratePercent: 10 },
           ],
         }),
       ),
@@ -62,20 +64,38 @@ describe('quotation model', () => {
         settings({ fees: [{ code: 'TAX', base: 'PRICE', ratePercent: 120, enabled: true }] }),
       ),
     ).toContain('100%')
+    expect(
+      validateSettings(
+        settings({ fees: [{ code: 'ASSEMBLY', base: 'FIXED', ratePercent: 120, enabled: true }] }),
+      ),
+    ).toBe('')
+    expect(
+      validateSettings(
+        settings({ fees: [{ code: 'ASSEMBLY', base: 'FIXED', ratePercent: -1, enabled: true }] }),
+      ),
+    ).toContain('1,000,000')
+  })
+
+  it('a FIXED fee is an amount per unit, the others are percentages', () => {
+    expect(feeSuffix('FIXED')).toBe('元/只')
+    expect(feeSuffix('MATERIAL')).toBe('%')
+    expect(validFee('FIXED', 2.2)).toBe(true)
+    expect(validFee('FIXED', 150)).toBe(true)
+    expect(validFee('MATERIAL', 150)).toBe(false)
   })
 
   it('turns typed text into sorted numbers', () => {
     const s = normalizeSettings(
       settings({
         marginTiers: [
-          { minAmount: '3000' as unknown as number, ratePercent: 10 },
-          { minAmount: 0, ratePercent: '15' as unknown as number },
+          { minQty: '3000' as unknown as number, ratePercent: 10 },
+          { minQty: 0, ratePercent: '15' as unknown as number },
         ],
       }),
     )
     expect(s.marginTiers).toEqual([
-      { minAmount: 0, ratePercent: 15 },
-      { minAmount: 3000, ratePercent: 10 },
+      { minQty: 0, ratePercent: 15 },
+      { minQty: 3000, ratePercent: 10 },
     ])
   })
 

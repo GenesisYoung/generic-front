@@ -272,7 +272,7 @@ describe('Quotations list page', () => {
     api.orders.mockResolvedValue([])
     const s = {
       fees: [{ code: 'TAX', base: 'PRICE', ratePercent: 6, enabled: true }],
-      marginTiers: [{ minAmount: 0, ratePercent: 15 }],
+      marginTiers: [{ minQty: 0, ratePercent: 15 }],
       priceCheckLow: 0.8,
       priceCheckHigh: 1.2,
     }
@@ -371,5 +371,32 @@ describe('Quotation plan page', () => {
     await page.find('[data-test="apply-rates"]').trigger('click')
     expect(page.find('[data-test="error"]').text()).toContain('100%')
     expect(api.plan).toHaveBeenCalledTimes(1)
+  })
+
+  it('flags an incomplete quotation, highlights unpriced lines and takes a fixed fee above 100', async () => {
+    const p = plan()
+    p.missingPriceCount = 1
+    p.units[0]!.fees.push({
+      code: 'ASSEMBLY',
+      base: 'FIXED',
+      ratePercent: 2.2,
+      baseAmount: 1,
+      amount: 2.2,
+    })
+    p.fees.push({ code: 'ASSEMBLY', base: 'FIXED', ratePercent: 2.2, baseAmount: 100, amount: 220 })
+    api.plan.mockResolvedValue(p)
+    const page = mount(PlanPage, { global: { stubs } })
+    await flushPromises()
+    expect(page.find('[data-test="incomplete"]').text()).toContain('1')
+    expect(page.findAll('tr.no-price')).toHaveLength(1)
+    await page.find('[data-test="rate-ASSEMBLY"]').setValue('150')
+    await page.find('[data-test="apply-rates"]').trigger('click')
+    await flushPromises()
+    expect(api.plan.mock.lastCall![1].fees).toContainEqual({
+      code: 'ASSEMBLY',
+      base: 'FIXED',
+      ratePercent: 150,
+      enabled: true,
+    })
   })
 })
