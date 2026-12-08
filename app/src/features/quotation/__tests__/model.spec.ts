@@ -6,6 +6,8 @@ import {
   checkColor,
   feeLabel,
   feeSuffix,
+  basesFor,
+  assemblyValueFor,
   validFee,
   fileNameFrom,
   money,
@@ -74,6 +76,14 @@ describe('quotation model', () => {
         settings({ fees: [{ code: 'ASSEMBLY', base: 'FIXED', ratePercent: -1, enabled: true }] }),
       ),
     ).toContain('1,000,000')
+  })
+
+  it('装配费 has two versions and keeps the value of each', () => {
+    expect(basesFor('ASSEMBLY')).toEqual(['MATERIAL', 'FIXED'])
+    expect(basesFor('TAX')).not.toContain('FIXED')
+    expect(assemblyValueFor('MATERIAL', {})).toBe(2.5)
+    expect(assemblyValueFor('FIXED', {})).toBe(2.2)
+    expect(assemblyValueFor('FIXED', { FIXED: 3 })).toBe(3)
   })
 
   it('a FIXED fee is an amount per unit, the others are percentages', () => {

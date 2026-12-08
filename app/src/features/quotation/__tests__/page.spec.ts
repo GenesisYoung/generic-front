@@ -288,6 +288,30 @@ describe('Quotations list page', () => {
     expect(api.saveSettings).toHaveBeenCalled()
     expect(page.find('[data-test="notice"]').text()).toBe('报价费率已保存')
   })
+
+  it('switches 装配费 between a percentage and a fixed amount per unit', async () => {
+    perms.add('menu.quotation.update')
+    api.status.mockResolvedValue({ available: true })
+    api.orders.mockResolvedValue([])
+    const s = {
+      fees: [{ code: 'ASSEMBLY', base: 'FIXED', ratePercent: 2.2, enabled: true }],
+      marginTiers: [{ minQty: 0, ratePercent: 15 }],
+      priceCheckLow: 0.8,
+      priceCheckHigh: 1.2,
+    }
+    api.settings.mockResolvedValue(s)
+    api.saveSettings.mockImplementation(async (body) => body)
+    const page = mount(ListPage, { global: { stubs } })
+    await flushPromises()
+    await page.find('[data-test="settings"]').trigger('click')
+    await flushPromises()
+    await page.find('[data-test="base-ASSEMBLY"]').setValue('MATERIAL')
+    await page.find('[data-test="save-settings"]').trigger('click')
+    await flushPromises()
+    expect(api.saveSettings.mock.lastCall![0].fees).toEqual([
+      { code: 'ASSEMBLY', base: 'MATERIAL', ratePercent: 2.5, enabled: true },
+    ])
+  })
 })
 
 describe('Quotation plan page', () => {
@@ -396,6 +420,30 @@ describe('Quotation plan page', () => {
       code: 'ASSEMBLY',
       base: 'FIXED',
       ratePercent: 150,
+      enabled: true,
+    })
+  })
+
+  it('lets the purchaser choose the 装配费 version for this quotation', async () => {
+    const p = plan()
+    p.units[0]!.fees.push({
+      code: 'ASSEMBLY',
+      base: 'FIXED',
+      ratePercent: 2.2,
+      baseAmount: 1,
+      amount: 2.2,
+    })
+    p.fees.push({ code: 'ASSEMBLY', base: 'FIXED', ratePercent: 2.2, baseAmount: 100, amount: 220 })
+    api.plan.mockResolvedValue(p)
+    const page = mount(PlanPage, { global: { stubs } })
+    await flushPromises()
+    await page.find('[data-test="assembly-base"]').setValue('MATERIAL')
+    await page.find('[data-test="apply-rates"]').trigger('click')
+    await flushPromises()
+    expect(api.plan.mock.lastCall![1].fees).toContainEqual({
+      code: 'ASSEMBLY',
+      base: 'MATERIAL',
+      ratePercent: 2.5,
       enabled: true,
     })
   })

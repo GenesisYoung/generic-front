@@ -33,6 +33,9 @@ import {
   qty,
   sourceLabel,
   validFee,
+  baseChoicesFor,
+  assemblyValueFor,
+  type FeeBase,
   validRate,
   feeSuffix,
   type CalculateRequest,
@@ -52,6 +55,21 @@ const notice = ref('')
 
 /** Rate fields for this quotation (percent), keyed by fee code. */
 const feeRates = ref<Record<string, number>>({})
+/** Base of each fee for this quotation; only 装配费 can be switched (percentage / fixed per unit). */
+const feeBases = ref<Record<string, FeeBase>>({})
+const assemblyMemory = ref<Partial<Record<FeeBase, number>>>({})
+
+function changeAssemblyBase(base: FeeBase) {
+  const old = feeBases.value.ASSEMBLY
+  if (!old || old === base) return
+  assemblyMemory.value[old] = Number(feeRates.value.ASSEMBLY)
+  feeRates.value.ASSEMBLY = assemblyValueFor(base, assemblyMemory.value)
+  feeBases.value.ASSEMBLY = base
+}
+
+function baseOf(f: { code: string; base: FeeBase }): FeeBase {
+  return feeBases.value[f.code] ?? f.base
+}
 const manualMargin = ref(false)
 const marginRate = ref<number | null>(null)
 
@@ -125,6 +143,7 @@ async function calculate() {
     const p = await quotationApi.plan(orderNo.value, request.value)
     plan.value = p
     feeRates.value = Object.fromEntries(p.fees.map((f) => [f.code, f.ratePercent]))
+    feeBases.value = Object.fromEntries(p.fees.map((f) => [f.code, f.base]))
     if (!manualMargin.value) marginRate.value = p.marginRate
   } catch (e) {
     error.value = message(e)
@@ -163,8 +182,8 @@ function applyRates() {
   const p = plan.value
   if (!p) return
   for (const f of p.fees) {
-    if (!validFee(f.base, feeRates.value[f.code])) {
-      error.value = (f.base === 'FIXED' ? lan.quotationFixedRange : lan.quotationRateRange) ?? ''
+    if (!validFee(baseOf(f), feeRates.value[f.code])) {
+      error.value = (baseOf(f) === 'FIXED' ? lan.quotationFixedRange : lan.quotationRateRange) ?? ''
       return
     }
   }
@@ -176,7 +195,7 @@ function applyRates() {
     ...request.value,
     fees: p.fees.map((f) => ({
       code: f.code,
-      base: f.base,
+      base: baseOf(f),
       ratePercent: Number(feeRates.value[f.code]),
       enabled: true,
     })),
@@ -484,13 +503,24 @@ onMounted(calculate)
               <tr v-for="f in feesBeforeProfit" :key="f.code" data-test="fee-row">
                 <td>{{ feeLabel(f.code) }}</td>
                 <td class="text-caption">
-                  {{ baseLabel(f.base) }} {{ f.base === 'FIXED' ? '' : price(f.baseAmount) }}
+                  <v-select
+                    v-if="f.code === 'ASSEMBLY'"
+                    :model-value="baseOf(f)"
+                    :items="baseChoicesFor(f.code)"
+                    density="compact"
+                    hide-details
+                    data-test="assembly-base"
+                    @update:model-value="(b: FeeBase) => changeAssemblyBase(b)"
+                  />
+                  <template v-else>
+                    {{ baseLabel(f.base) }} {{ f.base === 'FIXED' ? '' : price(f.baseAmount) }}
+                  </template>
                 </td>
                 <td>
                   <v-text-field
                     v-model.number="feeRates[f.code]"
                     type="number"
-                    :suffix="feeSuffix(f.base)"
+                    :suffix="feeSuffix(baseOf(f))"
                     density="compact"
                     hide-details
                     :data-test="`rate-${f.code}`"

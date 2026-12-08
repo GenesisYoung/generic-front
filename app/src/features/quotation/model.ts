@@ -294,6 +294,39 @@ export function parseManualPrice(v: unknown): number | null | undefined {
   return n === 0 ? null : n
 }
 
+/**
+ * Bases a fee may use. 装配费 (ASSEMBLY) has two versions: the old one, a
+ * percentage of the material cost (MATERIAL), and the new one, a fixed amount
+ * per unit (FIXED). Only ASSEMBLY can be FIXED.
+ */
+export function basesFor(code: string): readonly FeeBase[] {
+  return code === 'ASSEMBLY' ? ['MATERIAL', 'FIXED'] : ['MATERIAL', 'COST', 'PRICE']
+}
+
+/** Choices of the base select; the two 装配费 versions get their own names. */
+export function baseChoicesFor(code: string): { title: string; value: FeeBase }[] {
+  return basesFor(code).map((b) => ({
+    title:
+      code === 'ASSEMBLY'
+        ? ((b === 'FIXED' ? lan.quotationAssemblyFixed : lan.quotationAssemblyPercent) ?? b)
+        : baseLabel(b),
+    value: b,
+  }))
+}
+
+/** Defaults of the two 装配费 versions: 2.5% of material cost (old 装卸费) or 2.2 per unit. */
+export const ASSEMBLY_DEFAULTS: Record<'MATERIAL' | 'FIXED', number> = { MATERIAL: 2.5, FIXED: 2.2 }
+
+/**
+ * The value to show after the 装配费 version changes: the value last used
+ * for that version (remembered in {@code memory}), else its default. A
+ * percentage and an amount per unit are different things, so the old number
+ * is never carried over.
+ */
+export function assemblyValueFor(base: FeeBase, memory: Partial<Record<FeeBase, number>>): number {
+  return memory[base] ?? (base === 'FIXED' ? ASSEMBLY_DEFAULTS.FIXED : ASSEMBLY_DEFAULTS.MATERIAL)
+}
+
 /** Highest fixed fee per finished product. */
 export const MAX_FIXED = 1000000
 
