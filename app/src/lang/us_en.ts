@@ -610,6 +610,8 @@ const mapping: Record<string, string> = {
   quotationBase_COST: 'Cost before profit',
   quotationBase_PRICE: 'Cost plus profit',
   quotationBase_FIXED: 'Fixed amount per unit',
+  quotationAssemblyPercent: '% of material cost (old)',
+  quotationAssemblyFixed: 'Fixed amount per unit (new)',
   quotationPerUnit: 'per unit',
   quotationFixedRange: 'A fixed fee must be between 0 and 1,000,000 per unit',
   quotationIncomplete:

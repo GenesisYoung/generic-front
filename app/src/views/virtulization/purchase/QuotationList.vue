@@ -15,8 +15,8 @@ import { fmt, lan } from '@/lang'
 import { useAuthStore } from '@/stores/auth'
 import { quotationApi } from '@/features/quotation/api'
 import {
-  FEE_BASES,
-  baseLabel,
+  baseChoicesFor,
+  assemblyValueFor,
   feeSuffix,
   bomStatusColor,
   bomStatusLabel,
@@ -27,6 +27,8 @@ import {
   type BomFilter,
   type OrderSummary,
   type QuotationSettings,
+  type Fee,
+  type FeeBase,
 } from '@/features/quotation/model'
 
 const auth = useAuthStore()
@@ -118,7 +120,16 @@ async function saveSettings() {
   }
 }
 
-const baseChoices = FEE_BASES.map((b) => ({ title: baseLabel(b), value: b }))
+/** Value last typed for each 装配费 version, so switching back and forth keeps it. */
+const assemblyMemory = ref<Partial<Record<FeeBase, number>>>({})
+
+function changeBase(f: Fee, base: FeeBase) {
+  if (f.code === 'ASSEMBLY' && base !== f.base) {
+    assemblyMemory.value[f.base] = Number(f.ratePercent)
+    f.ratePercent = assemblyValueFor(base, assemblyMemory.value)
+  }
+  f.base = base
+}
 
 onMounted(() => load())
 </script>
@@ -266,11 +277,13 @@ onMounted(() => load())
                 <td>{{ feeLabel(f.code) }}</td>
                 <td>
                   <v-select
-                    v-model="f.base"
-                    :items="baseChoices"
+                    :model-value="f.base"
+                    :items="baseChoicesFor(f.code)"
                     :disabled="!canEdit"
                     density="compact"
                     hide-details
+                    :data-test="`base-${f.code}`"
+                    @update:model-value="(b: FeeBase) => changeBase(f, b)"
                   />
                 </td>
                 <td>

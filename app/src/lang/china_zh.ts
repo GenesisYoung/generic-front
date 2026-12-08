@@ -600,6 +600,8 @@ const mapping: Record<string, string> = {
   quotationBase_COST: '利润前成本',
   quotationBase_PRICE: '成本加利润',
   quotationBase_FIXED: '每只固定金额',
+  quotationAssemblyPercent: '按物料成本百分比（旧）',
+  quotationAssemblyFixed: '每只固定金额（新）',
   quotationPerUnit: '元/只',
   quotationFixedRange: '固定费用必须在 0 到 1,000,000 之间（每只）',
   quotationIncomplete: '报价不完整：有 {0} 行物料没有任何价格，按 0 计算。请在下方红色行补填单价。',
