@@ -90,7 +90,11 @@ export interface UnitCalc {
 export type ItemType = 'MATERIAL' | 'PROCESSING'
 
 /** Where a price comes from: the material's most recent purchase order line, or the purchase strategy (采购策略). */
-export type PriceSource = 'LAST_PURCHASE' | 'STRATEGY' | 'MANUAL'
+/**
+ * ORDER_HISTORY (price verification only): paid on a purchase order bought for
+ * an earlier sales order of the same part; it comes before LAST_PURCHASE.
+ */
+export type PriceSource = 'ORDER_HISTORY' | 'LAST_PURCHASE' | 'STRATEGY' | 'MANUAL'
 
 /** The selection key of the last purchase price (a strategy price is chosen by its supplier code). */
 export const LAST_PURCHASE_KEY = 'LAST_PURCHASE'
@@ -109,6 +113,8 @@ export interface SupplierPrice {
   /** Set for LAST_PURCHASE. */
   purchaseDate: string | null
   poNo: string | null
+  /** The earlier sales order of an ORDER_HISTORY price. */
+  orderNo?: string | null
 }
 
 export interface QuotationItem {
@@ -145,6 +151,8 @@ export interface QuotationItem {
   itemType: ItemType
   /** unitPrice x qtyPerUnit: the cost of this line in ONE finished product. */
   unitTotalPrice: number | null
+  /** The earlier sales order when priceSource is ORDER_HISTORY. */
+  historyOrderNo?: string | null
 }
 
 export interface FeeAmount {
@@ -269,11 +277,12 @@ export function sourceLabel(s: PriceSource | null): string {
 
 /** One choice of the supplier list: source, supplier, price, and the purchase date of a last purchase. */
 export function offerLabel(s: SupplierPrice): string {
-  const when =
-    s.source === 'LAST_PURCHASE' && s.purchaseDate ? ` (${s.purchaseDate.slice(0, 10)})` : ''
+  const dated = s.source === 'LAST_PURCHASE' || s.source === 'ORDER_HISTORY'
+  const when = dated && s.purchaseDate ? ` (${s.purchaseDate.slice(0, 10)})` : ''
+  const order = s.source === 'ORDER_HISTORY' && s.orderNo ? ` · ${s.orderNo}` : ''
   return `${sourceLabel(s.source)} · ${s.supplierName || s.supplierCode} · ${price(s.price)}${
     s.currency ? ' ' + s.currency : ''
-  }${when}`
+  }${when}${order}`
 }
 
 export function checkColor(c: PriceCheck): string | undefined {

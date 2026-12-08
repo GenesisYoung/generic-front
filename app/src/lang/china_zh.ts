@@ -663,6 +663,7 @@ const mapping: Record<string, string> = {
   quotationColCheck: '价格检查',
   quotationNoSupplier: '无供应商价格',
   quotationSupplierCount: '{0} 个价格，采购策略最低 {1}',
+  quotationSource_ORDER_HISTORY: '本料号历史订单价',
   quotationSource_LAST_PURCHASE: '历史采购价',
   quotationSource_STRATEGY: '采购策略',
   quotationSource_MANUAL: '手工填写',
@@ -752,7 +753,7 @@ const mapping: Record<string, string> = {
   // 采购价格核查（不需要订单号，按料号查采购价格）
   priceVerification: '采购价格核查',
   priceVerificationIntro:
-    '按料号、名称或规格查找成品或半成品（不需要订单号），核查其标准BOM的采购价格。价格均为含税价。',
+    '按料号、名称或规格查找成品或半成品（不需要订单号），核查其标准BOM的采购价格。优先使用本料号历史销售订单的采购价。价格均为含税价。',
   priceVerificationUnavailable: '未连接旧ERP，或未配置料号查询，暂时无法核查价格。',
   priceVerificationSearchLabel: '料号、名称或规格',
   priceVerificationSearch: '查询',
@@ -779,6 +780,7 @@ const mapping: Record<string, string> = {
   priceVerificationColUsage: '单件用量',
   priceVerificationTypePrice: '输入价格进行对比',
   priceVerificationSubtotal: '单件小计',
+  priceVerificationFromOrder: '销售订单 {0}',
   priceVerificationNothingSaved: '供应商选择和输入的价格仅用于本次核查，不会保存。',
 }
 type Lan = typeof mapping

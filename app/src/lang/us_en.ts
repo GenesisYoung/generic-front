@@ -674,6 +674,7 @@ const mapping: Record<string, string> = {
   quotationColCheck: 'Price check',
   quotationNoSupplier: 'No supplier price',
   quotationSupplierCount: '{0} prices, lowest strategy price {1}',
+  quotationSource_ORDER_HISTORY: 'Past order of this part',
   quotationSource_LAST_PURCHASE: 'Last purchase',
   quotationSource_STRATEGY: 'Purchase strategy',
   quotationSource_MANUAL: 'Typed in',
@@ -764,7 +765,7 @@ const mapping: Record<string, string> = {
   // Purchase price verification (look up a part's purchase prices without an order)
   priceVerification: 'Price verification',
   priceVerificationIntro:
-    'Find a finished or semi-finished part by its code, name or spec (no order number needed) and check the purchase prices of its standard BOM. Prices include tax.',
+    'Find a finished or semi-finished part by its code, name or spec (no order number needed) and check the purchase prices of its standard BOM. Prices paid for earlier sales orders of the same part come first. Prices include tax.',
   priceVerificationUnavailable:
     'The old ERP is not connected, or the part queries are not set, so prices cannot be checked.',
   priceVerificationSearchLabel: 'Part code, name or spec',
@@ -792,6 +793,7 @@ const mapping: Record<string, string> = {
   priceVerificationColUsage: 'Usage per part',
   priceVerificationTypePrice: 'Type a price to compare',
   priceVerificationSubtotal: 'Subtotal per part',
+  priceVerificationFromOrder: 'Sales order {0}',
   priceVerificationNothingSaved:
     'Supplier choices and typed prices are only for this check; nothing is saved.',
 }
