@@ -742,6 +742,39 @@ const mapping: Record<string, string> = {
   checkpointStatus_DONE: 'Done',
   checkpointStatus_MISSED: 'Missed',
   checkpointStatus_CANCELLED: 'Cancelled',
+  // Purchase price verification (look up a part's purchase prices without an order)
+  priceVerification: 'Price verification',
+  priceVerificationIntro:
+    'Find a finished or semi-finished part by its code, name or spec (no order number needed) and check the purchase prices of its standard BOM. Prices include tax.',
+  priceVerificationUnavailable:
+    'The old ERP is not connected, or the part queries are not set, so prices cannot be checked.',
+  priceVerificationSearchLabel: 'Part code, name or spec',
+  priceVerificationSearch: 'Search',
+  priceVerificationKeywordShort: 'Type at least {0} characters',
+  priceVerificationKind_ALL: 'All',
+  priceVerificationKind_FINISHED: 'Finished',
+  priceVerificationKind_SEMI: 'Semi-finished',
+  priceVerificationMadeType_0: 'Bought',
+  priceVerificationMadeType_2: 'Made in-house',
+  priceVerificationMadeType_3: 'Outsourced processing',
+  priceVerificationColPart: 'Part',
+  priceVerificationColClass: 'Class',
+  priceVerificationColKind: 'Type',
+  priceVerificationColMadeType: 'Made by',
+  priceVerificationColBom: 'BOM',
+  priceVerificationProductBom: 'Product BOM',
+  priceVerificationPackagingBom: 'Packaging BOM',
+  priceVerificationCheck: 'Check prices',
+  priceVerificationNoParts: 'No finished or semi-finished part with a BOM matches',
+  priceVerificationBand: 'OK range vs. last purchase price: {0}',
+  priceVerificationBomCost: 'Material cost per part',
+  priceVerificationOutOfBand: 'Prices out of range',
+  priceVerificationNoPrice: 'Lines without a price',
+  priceVerificationColUsage: 'Usage per part',
+  priceVerificationTypePrice: 'Type a price to compare',
+  priceVerificationSubtotal: 'Subtotal per part',
+  priceVerificationNothingSaved:
+    'Supplier choices and typed prices are only for this check; nothing is saved.',
 }
 type Lan = typeof mapping
 export { mapping as lan }
