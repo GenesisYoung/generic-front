@@ -19,8 +19,10 @@ import { fmt, lan } from '@/lang'
 import { quotationApi } from '@/features/quotation/api'
 import {
   baseLabel,
+  bomSourceLabel,
   bomStatusColor,
   bomStatusLabel,
+  diffLabel,
   checkColor,
   checkLabel,
   emptyRequest,
@@ -35,6 +37,7 @@ import {
   validFee,
   baseChoicesFor,
   assemblyValueFor,
+  type BomSource,
   type FeeBase,
   validRate,
   feeSuffix,
@@ -204,6 +207,13 @@ function applyRates() {
   void calculate()
 }
 
+/** Price the product materials from the order BOM or the standard BOM (产品资料 > 产品BOM). */
+function changeBomSource(source: BomSource | null) {
+  if (!source || source === request.value.bomSource) return
+  request.value = { ...request.value, bomSource: source }
+  void calculate()
+}
+
 function reset() {
   request.value = emptyRequest()
   manualMargin.value = false
@@ -257,6 +267,23 @@ onMounted(calculate)
       >
         {{ bomStatusLabel(plan.order.bomStatus) }}
       </v-chip>
+      <div class="d-flex align-center ga-1" :title="lan.quotationBomSourceHint">
+        <span class="text-body-2 text-medium-emphasis">{{ lan.quotationBomSource }}</span>
+        <v-btn-toggle
+          :model-value="request.bomSource"
+          mandatory
+          density="compact"
+          variant="outlined"
+          color="primary"
+          data-test="bom-source"
+          @update:model-value="changeBomSource"
+        >
+          <v-btn value="ORDER" data-test="bom-source-ORDER">{{ bomSourceLabel('ORDER') }}</v-btn>
+          <v-btn value="STANDARD" data-test="bom-source-STANDARD">
+            {{ bomSourceLabel('STANDARD') }}
+          </v-btn>
+        </v-btn-toggle>
+      </div>
       <v-btn variant="outlined" :loading="loading" data-test="reset" @click="reset">
         {{ lan.quotationReset }}
       </v-btn>
@@ -297,6 +324,40 @@ onMounted(calculate)
     >
       <div v-for="w in plan.warnings" :key="w">{{ w }}</div>
     </v-alert>
+    <template v-if="plan && plan.bomDifferences?.length">
+      <div class="text-subtitle-1 mb-1">{{ lan.quotationBomDifferences }}</div>
+      <v-table density="compact" class="mb-4" data-test="bom-differences">
+        <thead>
+          <tr>
+            <th>{{ lan.quotationColProduct }}</th>
+            <th>{{ lan.quotationColDiff }}</th>
+            <th>{{ lan.quotationColMaterial }}</th>
+            <th>{{ lan.quotationColSpec }}</th>
+            <th class="text-end">{{ lan.quotationColOrderBomQty }}</th>
+            <th class="text-end">{{ lan.quotationColStandardBomQty }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="d in plan.bomDifferences"
+            :key="`${d.lineId}-${d.type}-${d.materialCode}`"
+            data-test="bom-difference"
+          >
+            <td>{{ d.productCode }}</td>
+            <td>
+              <v-chip size="small" variant="tonal" color="warning">{{ diffLabel(d.type) }}</v-chip>
+            </td>
+            <td>
+              {{ d.materialCode }}
+              <div class="text-caption text-medium-emphasis">{{ d.materialName }}</div>
+            </td>
+            <td class="text-caption">{{ d.spec || '—' }}</td>
+            <td class="text-end">{{ qty(d.orderQtyPerUnit) }}</td>
+            <td class="text-end">{{ qty(d.standardQtyPerUnit) }}</td>
+          </tr>
+        </tbody>
+      </v-table>
+    </template>
     <v-progress-linear v-if="loading" indeterminate class="mb-2" />
 
     <template v-if="plan">

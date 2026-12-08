@@ -178,6 +178,29 @@ export interface QuotationPlan {
   generatedAt: string | null
   /** Per finished product of each order line: fees, margin and price on a per-unit base. */
   units: UnitCalc[]
+  /** Which BOM the product materials were priced from. */
+  bomSource: BomSource
+  /** Where the order BOM and the standard BOM differ (priced parts, usage per unit). */
+  bomDifferences: BomDifference[]
+}
+
+/**
+ * ORDER: the order BOM (a copy made for the order, default); STANDARD: the
+ * product's standard BOM (产品资料 > 产品BOM). Packaging always comes from the order.
+ */
+export type BomSource = 'ORDER' | 'STANDARD'
+export type BomDifferenceType = 'MISSING_IN_ORDER' | 'NOT_IN_STANDARD' | 'QTY'
+
+export interface BomDifference {
+  lineId: string | null
+  productCode: string | null
+  type: BomDifferenceType
+  materialCode: string
+  materialName: string | null
+  spec: string | null
+  /** Usage per finished product; null where that BOM does not have the part. */
+  orderQtyPerUnit: number | null
+  standardQtyPerUnit: number | null
 }
 
 /** What the purchaser changed on the plan page; sent with every recalculation and export. */
@@ -188,6 +211,8 @@ export interface CalculateRequest {
   marginRate: number | null
   /** Material code -> unit price INCLUDING tax typed in for a material without any price. */
   manualPrices: Record<string, number>
+  /** Price the product materials from the order BOM (default) or the standard BOM. */
+  bomSource: BomSource
 }
 
 export const FEE_CODES = [
@@ -216,6 +241,14 @@ export function boughtLabel(o: Pick<OrderSummary, 'planLines' | 'planLinesBought
   if (!o.planLinesBought) return lan.quotationBoughtNone ?? ''
   if (o.planLinesBought >= o.planLines) return lan.quotationBoughtAll ?? ''
   return fmt(lan.quotationBoughtPart, o.planLinesBought, o.planLines)
+}
+
+export function bomSourceLabel(s: BomSource): string {
+  return lan[`quotationBomSource_${s}`] ?? s
+}
+
+export function diffLabel(t: BomDifferenceType): string {
+  return lan[`quotationDiff_${t}`] ?? t
 }
 
 export function feeLabel(code: string): string {
@@ -277,7 +310,7 @@ export function percent(v: number | null | undefined): string {
 
 /** A blank request: last purchase / cheapest strategy prices, saved rates, margin by tier. */
 export function emptyRequest(): CalculateRequest {
-  return { selections: {}, fees: null, marginRate: null, manualPrices: {} }
+  return { selections: {}, fees: null, marginRate: null, manualPrices: {}, bomSource: 'ORDER' }
 }
 
 /**
