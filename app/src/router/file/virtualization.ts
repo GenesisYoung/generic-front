@@ -112,6 +112,17 @@ const virtualization: Route[] = [
     },
   },
   {
+    path: '/purchase/price-verification',
+    name: 'priceVerification',
+    component: () => import('@/views/virtulization/purchase/PriceVerification.vue'),
+    meta: {
+      title: 'priceVerification',
+      icon: 'mdi-tag-search-outline',
+      requireAuth: true,
+      permission: ['menu.priceVerification.read'],
+    },
+  },
+  {
     path: '/purchase/exceptions',
     name: 'purchaseExceptions',
     component: () => import('@/views/virtulization/purchase/PurchaseExceptions.vue'),
