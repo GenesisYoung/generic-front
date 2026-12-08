@@ -1,7 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import {
+  bomSourceLabel,
   bomStatusLabel,
+  diffLabel,
+  emptyRequest,
   boughtLabel,
   checkColor,
   feeLabel,
@@ -36,6 +39,9 @@ function settings(extra: Partial<QuotationSettings> = {}): QuotationSettings {
 describe('quotation model', () => {
   it('labels and formats', () => {
     expect(bomStatusLabel('NONE')).toBe('无BOM')
+    expect(bomSourceLabel('STANDARD')).toBe('标准BOM')
+    expect(diffLabel('QTY')).toBe('用量不同')
+    expect(emptyRequest().bomSource).toBe('ORDER')
     expect(boughtLabel({ planLines: 4, planLinesBought: 0 })).toBe('未采购')
     expect(boughtLabel({ planLines: 4, planLinesBought: 1 })).toBe('已采购 1/4 行')
     expect(boughtLabel({ planLines: 0, planLinesBought: 0 })).toBe('无采购计划')

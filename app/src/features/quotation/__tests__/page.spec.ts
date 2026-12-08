@@ -228,6 +228,8 @@ function plan(): QuotationPlan {
         totalPrice: 420.56,
       },
     ],
+    bomSource: 'ORDER',
+    bomDifferences: [],
   }
 }
 
@@ -325,6 +327,7 @@ describe('Quotation plan page', () => {
       fees: null,
       marginRate: null,
       manualPrices: {},
+      bomSource: 'ORDER',
     })
     expect(page.find('[data-test="line-unit-L1"]').text()).toBe('4.2056')
     expect(page.find('[data-test="unit-total-A"]').text()).toBe('3.00')
@@ -446,5 +449,55 @@ describe('Quotation plan page', () => {
       ratePercent: 2.5,
       enabled: true,
     })
+  })
+
+  it('shows where the order BOM differs from the standard BOM and switches to the standard BOM', async () => {
+    const p = plan()
+    p.bomDifferences = [
+      {
+        lineId: 'L1',
+        productCode: 'CHA422-903-W2713H',
+        type: 'MISSING_IN_ORDER',
+        materialCode: '102-400027',
+        materialName: '雷达微波模块',
+        spec: null,
+        orderQtyPerUnit: null,
+        standardQtyPerUnit: 1,
+      },
+      {
+        lineId: 'L1',
+        productCode: 'CHA422-903-W2713H',
+        type: 'NOT_IN_STANDARD',
+        materialCode: '111-A65021',
+        materialName: '灯珠',
+        spec: null,
+        orderQtyPerUnit: 72,
+        standardQtyPerUnit: null,
+      },
+    ]
+    api.plan.mockResolvedValue(p)
+    const page = mount(PlanPage, { global: { stubs } })
+    await flushPromises()
+    expect(api.plan.mock.lastCall![1].bomSource).toBe('ORDER')
+    const rows = page.findAll('[data-test="bom-difference"]')
+    expect(rows).toHaveLength(2)
+    expect(rows[0]!.text()).toContain('102-400027')
+    expect(rows[0]!.text()).toContain(lan.quotationDiff_MISSING_IN_ORDER)
+    expect(rows[1]!.text()).toContain(lan.quotationDiff_NOT_IN_STANDARD)
+
+    page.findComponent('[data-test="bom-source"]').vm.$emit('update:modelValue', 'STANDARD')
+    await flushPromises()
+    expect(api.plan.mock.lastCall![1].bomSource).toBe('STANDARD')
+
+    page.find('[data-test="reset"]').trigger('click')
+    await flushPromises()
+    expect(api.plan.mock.lastCall![1].bomSource).toBe('ORDER')
+  })
+
+  it('hides the differences table when both BOMs agree', async () => {
+    api.plan.mockResolvedValue(plan())
+    const page = mount(PlanPage, { global: { stubs } })
+    await flushPromises()
+    expect(page.find('[data-test="bom-differences"]').exists()).toBe(false)
   })
 })
